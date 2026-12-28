@@ -260,6 +260,11 @@ label.field{font-stretch:125%;font-size:9.5px;letter-spacing:.22em}
 details.card summary .small.muted{font-stretch:125%;text-transform:uppercase;font-size:9px;letter-spacing:.24em}
 @media (max-width:420px){.h-xl{font-size:28px}.h-xl.num{font-size:56px}.h-l{font-size:21px}}
 
+/* iPhone: keep the tab bar pinned. No rubber-band bounce on the page, no sideways overflow,
+   and its own compositing layer so it doesn't drift while scrolling. */
+html,body{overscroll-behavior:none}
+body{overflow-x:clip}
+.tabs{transform:translateZ(0);-webkit-transform:translateZ(0);will-change:transform}
 /* Condensed Train list */
 .hero.tight{padding-block:16px}
 .hero.tight .h-l{margin:2px 0 8px}
