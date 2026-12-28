@@ -265,6 +265,9 @@ details.card summary .small.muted{font-stretch:125%;text-transform:uppercase;fon
 html,body{overscroll-behavior:none}
 body{overflow-x:clip}
 .tabs{transform:translateZ(0);-webkit-transform:translateZ(0);will-change:transform}
+/* Eat sub-tabs */
+.eattabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:4;background:var(--bg);padding-block:6px}
+.wk-today{background:var(--surface2);margin:0 -10px;padding:6px 10px;border-left:2px solid var(--gold)}
 /* Rep wheel */
 .set select.reps{width:100%;box-sizing:border-box;padding:8px 10px;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;background:var(--surface2);color:var(--fg);border:1px solid var(--line);font:inherit;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 .set select.reps.ghost{color:var(--muted)!important;font-weight:400}
@@ -925,11 +928,13 @@ function readyWeek(ws,W){
   var got=items.filter(function(x){return checked[x.id];}).length;var over=total>S.cfg.budget;
   // budget
   h+='<section class="card"><div class="row between"><span class="eyebrow">Grocery budget</span><span class="num" style="font-size:22px">'+money(total)+' <span class="muted small">/ '+money(S.cfg.budget)+'</span></span></div><div class="bar'+(over?" over":"")+'"><i style="width:'+Math.min(100,total/S.cfg.budget*100)+'%"></i></div><p class="small muted">Estimated San Diego shelf prices. '+(W.shopOn?esc(W.shopOn)+'. ':'')+'Stores: '+esc((W.stores||[]).join(" + "))+'.</p></section>';
+  var P={budget:h};h="";
   // menu
   h+='<section class="card"><span class="eyebrow">The week</span><div class="stack">';
   for(var i=0;i<7;i++){var d=addDays(ws,i),m=mealsFor(d);
-    h+='<div class="row between" style="align-items:flex-start;gap:6px"><b style="width:44px">'+DOW[parseISO(d).getDay()]+'</b><div class="grow small">'+(m.cheat?'<span style="color:var(--ember);font-weight:700">Cheat meal day</span>':((m.lunch?esc(m.lunch.name):"–")+'<br><span class="muted">'+(m.dinner?esc(m.dinner.name):"–")+'</span>'))+'</div></div>';}
+    h+='<div class="row between'+(d===todayISO()?' wk-today':'')+'" style="align-items:flex-start;gap:6px"><b style="width:44px">'+DOW[parseISO(d).getDay()]+'</b><div class="grow small">'+(m.cheat?'<span style="color:var(--ember);font-weight:700">Cheat meal day</span>':((m.lunch?esc(m.lunch.name):"–")+'<br><span class="muted">'+(m.dinner?esc(m.dinner.name):"–")+'</span>'))+'</div></div>';}
   h+='</div></section>';
+  P.menu=h;h="";
   // grocery checklist
   h+='<section class="card"><div class="row between"><span class="eyebrow">Shopping list</span><span class="small muted">'+got+' of '+items.length+' in the cart</span></div>';
   var byStore={};items.forEach(function(x){(byStore[x.store]=byStore[x.store]||[]).push(x);});
@@ -945,6 +950,7 @@ function readyWeek(ws,W){
   if(W.pantry&&W.pantry.length)h+='<div class="sub small"><b>From your pantry (not in the total):</b> '+esc(W.pantry.join(", "))+'</div>';
   if(got)h+='<button class="btn quiet small" data-act="gclear">Uncheck all</button>';
   h+='</section>';
+  P.list=h;h="";
   // prep
   if(W.prep&&W.prep.length)h+='<section class="card"><span class="eyebrow">Prep day plan</span><ol class="list-plain">'+W.prep.map(function(p){return '<li>'+esc(p)+'</li>';}).join("")+'</ol></section>';
   // recipes
@@ -957,8 +963,16 @@ function readyWeek(ws,W){
       '<div><b class="small">Method</b><ol>'+(r.steps||[]).map(function(s){return '<li>'+esc(s)+'</li>';}).join("")+'</ol></div>'+(r.storage?'<p class="small muted">'+esc(r.storage)+'</p>':'')+
       '<div class="row"><span class="small muted">Make it again?</span><button class="btn small '+(rate===1?"":"quiet")+'" data-rate="'+esc(r.name)+'|1">Loved it</button><button class="btn small '+(rate===-1?"danger":"quiet")+'" data-rate="'+esc(r.name)+'|-1">Skip next time</button></div></div></details>';});
   h+='</section>';
+  P.prep=h;h="";
   h+='<section class="card"><span class="eyebrow">Start over</span><p class="small muted">Replace this week\'s menu with new ideas. Your checklist will reset.</p><button class="btn '+(S.confirmDel==="replan"?"danger":"quiet")+' small" data-act="replan">'+(S.confirmDel==="replan"?"Tap again to replan":"Replan this week")+'</button></section>';
-  return h;}
+  P.restart=h;
+  var tab=S.eatTab||"week";
+  var tabs=[["week","Menu"],["list","List"+(items.length?" "+got+"/"+items.length:"")],["prep","Prep"]];
+  var out='<div class="seg eattabs" role="tablist" aria-label="Meal plan sections">'+tabs.map(function(t){return '<button role="tab" data-eattab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'" aria-selected="'+(tab===t[0])+'">'+t[1]+'</button>';}).join("")+'</div>';
+  if(tab==="list")out+=P.budget+P.list;
+  else if(tab==="prep")out+=(P.prep||'<section class="card"><p class="small muted">No prep plan for this week.</p></section>');
+  else out+=P.menu+P.restart;
+  return out;}
 function plannerOpen(ws){var t=new Date();var target=targetWeek();if(ws!==target)return true;var dow=t.getDay();return dow===6||dow===0||(dow===5&&t.getHours()>=17);}
 function planner(ws,W){
   var h="",P=S.plan;
@@ -1155,6 +1169,7 @@ view.addEventListener("click",function(e){
       if(!a[i].ok){if((a[i].w==null||a[i].w==="")&&sg.w)a[i].w=sg.w;if((a[i].r==null||a[i].r==="")&&it)a[i].r=it.r[1];}
       a[i].ok=!a[i].ok;for(var j=0;j<a.length;j++)if(!a[j])a[j]={};});render(true);return;}
   if(ds.eat){S.eatWeek=ds.eat;render();return;}
+  if(ds.eattab){S.eatTab=ds.eattab;try{localStorage.setItem("physique-eattab",ds.eattab);}catch(err){}render();window.scrollTo(0,0);return;}
   if(ds.pv){S.progressView=ds.pv;S.confirmDel=null;render();return;}
   if(ds.g){var ws=eatWeekStart(),W=clone(S.weeks[ws]);W.checked=W.checked||{};if(W.checked[ds.g])delete W.checked[ds.g];else W.checked[ds.g]=true;saveWeek(ws,W);render(true);return;}
   if(ds.pick){var q=ds.pick.split("|"),ws2=eatWeekStart(),W2=clone(S.weeks[ws2]),slot=q[0],i2=+q[1];W2.picks=W2.picks||{};var arr=W2.picks[slot]=W2.picks[slot]||[];
@@ -1225,6 +1240,7 @@ function uploadPhoto(file){
     return write("photos/"+id,function(){return S.db.doc("photos/"+id).set(doc);});}).then(function(){S.uploading=false;render();toast("Photo saved");})
   .catch(function(e){console.error(e);S.uploading=false;render();toast(e&&e.code==="unsupported_type"?"That file type isn't supported. Use a JPEG or PNG.":"Upload failed. Try again.");});}
 
+try{S.eatTab=localStorage.getItem("physique-eattab")||"week";}catch(err){S.eatTab="week";}
 /* ================= boot (Supabase) ================= */
 var SB_URL="https://kbfyjntfwgstnkkfjqvx.supabase.co", SB_KEY="sb_publishable_cLhtmATqhCTwY60E5wY0mg_yE5vyc9u";
 var sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null;
