@@ -493,9 +493,9 @@ var SESS={
 };
 var DAYKEY=["arms","upperS","lowerS","rest","upperH","lowerH","vtaper"];// by getDay()
 // 3:1 loading (NSCA): 3 weeks of rising effort, 1 deload; exercises rotate every 4-week block
-var PHASES=[{n:"Accumulate",rir:3,d:"3 reps in reserve. Groove technique, hold the tempo, find your working weights."},
-            {n:"Build",rir:2,d:"2 reps in reserve. Add reps first, then weight (double progression)."},
-            {n:"Overreach",rir:1,d:"0–1 reps in reserve. One extra set on priority muscles, plus an intensity technique on the last isolation set."},
+var PHASES=[{n:"Accumulate",rir:3,d:"3 reps in reserve. Groove technique, hold the tempo, find your working weights. Rep targets start at the low end."},
+            {n:"Build",rir:2,d:"2 reps in reserve. Same weights as last week, about 2 more reps per set."},
+            {n:"Overreach",rir:1,d:"0–1 reps in reserve. Top rep targets with the same weights. One extra set on priority muscles, plus an intensity technique on the last isolation set."},
             {n:"Deload",rir:4,d:"Half the sets at 90% of the weight. Fatigue drops and the muscle from the last 3 weeks shows up."}];
 // 12-week mesocycles, each ending at a DEXA scan
 // quarterly DEXA every 13 weeks from the baseline (Sat Jan 2 -> Apr 3, Jul 3, Oct 2, Jan 1 2028); each phase ends with a scan
@@ -533,7 +533,12 @@ function itemsFor(date){
     var exId=(ph.variant===1&&EX[it.ex].alt)?EX[it.ex].alt:it.ex;
     var sets=it.s;if(ph.phIdx===2&&it.pri)sets+=1;if(ph.phIdx===3)sets=Math.max(1,Math.ceil(it.s/2));
     var tech="";if(ph.phIdx===2&&it.pri&&!COMPOUND[exId])tech=EX[exId].eq==="cable"?"Last set: drop set. Drop the stack about 30% and go again to 1 rep shy of failure.":"Last set: myo-reps. Rest 5 deep breaths, do 3–5 more reps, and repeat 3 times.";
-    return {ex:exId,s:sets,r:it.r,rest:it.rest,ss:it.ss,pri:it.pri,tp:it.tp,tech:tech};});}
+    var t=repTarget(it.r,ph);
+    return {ex:exId,s:sets,r:[t,t],rr:it.r,rest:it.rest,ss:it.ss,pri:it.pri,tp:it.tp,tech:tech};});}
+// Exact rep target per week of the 4-week block: low third, middle, top, then deload at the bottom.
+// Weights hold through weeks 1-3 (reps climb); the next block starts heavier.
+function repTarget(r,ph){var lo=r[0],hi=r[1];if(lo===hi)return lo;var i=ph&&ph.phIdx!=null?ph.phIdx:0;
+  if(i===3)return lo;return lo+Math.round((hi-lo)*[1/3,2/3,1][i]);}
 function setCount(it,L){var x=(L&&L.extra&&L.extra[it.ex])||0;return Math.max(1,it.s+x);}
 function exOpen(d,ex){var m=S.openEx||{},k=d+"|"+ex;return k in m?m[k]:ex===S.firstOpen;}
 function estMinutes(items){var sec=0;items.forEach(function(it){sec+=it.s*(45+(it.ss?it.rest/2:it.rest));});return Math.round(sec/60)+8;}
@@ -546,12 +551,14 @@ function suggest(it,date,place){
   var e=EX[it.ex];if(e.eq==="bw")return {w:0,why:""};
   var ph=phaseOf(date)||{phIdx:0};
   var lp=lastPerf(it.ex,date);var w,why;
-  if(!lp){w=roundLoad(e.eq,e.start,place);why="Starting estimate. Adjust after set 1 to hit "+(ph.ph?ph.ph.rir:3)+" reps in reserve.";}
+  if(!lp){w=roundLoad(e.eq,e.start,place);why="Starting estimate. Pick a weight where "+it.r[1]+" reps leaves "+(ph.ph?ph.ph.rir:3)+" in reserve.";}
   else{var done=lp.sets.filter(function(x){return +x.w>0;});
     var top=done.length?Math.max.apply(null,done.map(function(x){return +x.w;})):roundLoad(e.eq,e.start,place);
-    var hitAll=done.length>=Math.min(it.s,lp.sets.length)&&done.every(function(x){return +x.r>=it.r[1];});
-    if(hitAll){w=nextLoad(e.eq,top,place);why="You hit "+it.r[1]+" reps on every set "+fmtShort(lp.date)+". Move up.";}
-    else{w=top;why="Same as "+fmtShort(lp.date)+". Beat last time's reps.";}}
+    var tgt=it.r[1],prevT=it.rr?repTarget(it.rr,phaseOf(lp.date)):tgt;
+    var hitAll=done.length>=Math.min(it.s,lp.sets.length)&&done.every(function(x){return +x.r>=prevT;});
+    if(hitAll&&tgt>prevT){w=top;why="Same weight as "+fmtShort(lp.date)+". Target goes up from "+prevT+" to "+tgt+" reps.";}
+    else if(hitAll){w=nextLoad(e.eq,top,place);why="You hit "+prevT+" reps on every set "+fmtShort(lp.date)+". Move up.";}
+    else{w=top;why="Same weight as "+fmtShort(lp.date)+". Get "+tgt+" reps on every set.";}}
   if(ph.phIdx===3&&w){w=roundLoad(e.eq,w*0.9,place);why="Deload: lighter and fewer sets.";}
   return {w:w,why:why,last:lp};}
 
