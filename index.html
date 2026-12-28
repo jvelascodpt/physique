@@ -689,6 +689,17 @@ function reviewCard(){var keys=Object.keys(S.scans).filter(function(k){return S.
   return h+'</section>';}
 // Reps use the phone's scroll wheel: 1-30 reps, or 5-90 s in 5 s steps for holds.
 // Until you pick, the wheel shows today's target (dimmed); ticking the set logs that target.
+// Weight wheel lists only loads you can actually build: barbell plate combos, your garage
+// dumbbells (plus clip-ons if ticked), 5 lb steps for clinic dumbbells and cable stacks.
+function loadOptions(eq,place){var o=[],x;
+  if(eq==="bb")return BB_T.slice();
+  if(eq==="db"&&place!=="Clinic")return DB_W.slice();
+  if(eq==="db"){for(x=5;x<=120;x+=5)o.push(x);return o;}
+  for(x=5;x<=300;x+=5)o.push(x);return o;}
+function weightPicker(it,e,k,v,sg,place){var logged=v.w!=null&&v.w!=="",opts=loadOptions(e.eq,place),cur=logged?+v.w:(sg.w||opts[0]);
+  if(opts.indexOf(cur)<0){opts.push(cur);opts.sort(function(a,b){return a-b;});}
+  return '<select class="reps'+(logged?"":" ghost")+'" aria-label="Set '+(k+1)+' weight in pounds" data-w="'+it.ex+'|'+k+'">'+
+    opts.map(function(o){return '<option value="'+o+'"'+(o===cur?' selected':'')+'>'+o+'</option>';}).join("")+'</select>';}
 function repPicker(it,e,k,v){var logged=v.r!=null&&v.r!=="",tgt=it.r[1],sec=e.unit==="s",opts=[],cur=logged?+v.r:tgt;
   if(sec){for(var x=5;x<=90;x+=5)opts.push(x);}else{for(var y=1;y<=30;y++)opts.push(y);}
   if(opts.indexOf(cur)<0){opts.push(cur);opts.sort(function(a,b){return a-b;});}
@@ -873,7 +884,7 @@ function vTrain(){
       h+='<div class="ex2-b"><div class="sets">';
       for(var k=0;k<n;k++){var v=logged[k]||{};
         h+='<div class="set"><span class="i">'+(k+1)+'</span>'+
-          (e.eq==="bw"?'<span class="small muted" style="text-align:center">'+(e.unit==="s"?"seconds":"body weight")+'</span>':'<input type="number" inputmode="decimal" aria-label="Set '+(k+1)+' weight" placeholder="'+(sg.w||"lb")+'" data-w="'+it.ex+'|'+k+'" value="'+(v.w!=null&&v.w!==""?esc(v.w):"")+'">')+
+          (e.eq==="bw"?'<span class="small muted" style="text-align:center">'+(e.unit==="s"?"seconds":"body weight")+'</span>':weightPicker(it,e,k,v,sg,s2.def.place))+
           repPicker(it,e,k,v)+
           '<button class="tick" data-tick="'+it.ex+'|'+k+'" aria-pressed="'+(v.ok?"true":"false")+'" aria-label="Set '+(k+1)+' done">✓</button></div>';}
       h+='</div><div class="ex2-act">'+
@@ -1192,8 +1203,8 @@ view.addEventListener("input",function(e){var t=e.target;
   if(t.id==="ideaNote")S.plan.ideaNote=t.value;
 });
 view.addEventListener("change",function(e){var t=e.target;
-  if(t.tagName==="SELECT"&&t.dataset.r){t.classList.remove("ghost");var pr=t.dataset.r.split("|"),dr=S.trainDate;
-    saveLog(dr,function(L){L.sets=L.sets||{};var a=L.sets[pr[0]]=L.sets[pr[0]]||[];for(var j=0;j<=+pr[1];j++)a[j]=a[j]||{};a[+pr[1]].r=+t.value;});return;}
+  if(t.tagName==="SELECT"&&(t.dataset.r||t.dataset.w)){t.classList.remove("ghost");var fld=t.dataset.r?"r":"w",pr=(t.dataset.r||t.dataset.w).split("|"),dr=S.trainDate;
+    saveLog(dr,function(L){L.sets=L.sets||{};var a=L.sets[pr[0]]=L.sets[pr[0]]||[];for(var j=0;j<=+pr[1];j++)a[j]=a[j]||{};a[+pr[1]][fld]=+t.value;});return;}
   if(t.id==="sTheme"){saveCfg({theme:t.value});toast(t.value==="auto"?"Theme follows the month":THEMES[+t.value].n+" theme on");}
   if(t.id==="cmpA"){S.cmpA=t.value;render();}
   if(t.id==="cmpB"){S.cmpB=t.value;render();}
