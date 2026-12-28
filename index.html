@@ -452,7 +452,8 @@ var EX={
  facepull:{n:"Face pull",eq:"cable",start:40,cue:"Rope to the eyes, thumbs back, hold 1 second."},
  cablecurl:{n:"Cable curl",eq:"cable",start:50,cue:"Elbows pinned, squeeze at the top.",alt:"bayesian"},
  bayesian:{n:"Bayesian cable curl",eq:"cable",start:20,cue:"Face away from the stack, arm behind you. Reps per arm."},
- pushdown:{n:"Rope pushdown",eq:"cable",start:50,cue:"Split the rope at the bottom, elbows still.",alt:"ohcable"},
+ pushdown:{n:"Rope pushdown",eq:"cable",start:50,cue:"Split the rope at the bottom, elbows still.",alt:"sapush"},
+ sapush:{n:"Single-arm reverse-grip pushdown",eq:"cable",start:25,cue:"Underhand grip, elbow pinned to your side, squeeze the triceps hard at lockout. Left arm first."},
  ohcable:{n:"Overhead cable extension",eq:"cable",start:40,cue:"Face away, rope behind the head, full stretch."},
  cablecrunch:{n:"Kneeling cable crunch",eq:"cable",start:70,cue:"Hips still, curl the ribs to the pelvis."},
  cablefly:{n:"Cable fly (high to low)",eq:"cable",start:20,cue:"Slight forward lean, hands meet at the lower chest; stretch wide each rep. Upper-chest fullness drives the 'frame'.",alt:"lowfly"},
@@ -542,6 +543,9 @@ function itemsFor(date){
     var exId=(ph.variant===1&&EX[it.ex].alt)?EX[it.ex].alt:it.ex;
     var sets=it.s;if(ph.phIdx===2&&it.pri)sets+=1;if(ph.phIdx===3)sets=Math.max(1,Math.ceil(it.s/2));
     var tech="";if(ph.phIdx===2&&it.pri&&!COMPOUND[exId])tech=EX[exId].eq==="cable"?"Last set: drop set. Drop the stack about 30% and go again to 1 rep shy of failure.":"Last set: myo-reps. Rest 5 deep breaths, do 3–5 more reps, and repeat 3 times.";
+    var DR=activeReview(date);
+    if(DR&&DR.trim&&!it.pri&&sets>=4&&ph.phIdx!==3)sets-=1;
+    if(DR&&DR.arm&&REGION[exId]==="arm")tech=(tech?tech+" ":"")+"Weaker "+DR.arm+" arm: start each set on the "+DR.arm+" side, and do 1 extra set for that arm.";
     var t=repTarget(it.r,ph),lf=A.lf,floor=Math.min(2,sets),rg=REGION[exId];
     if(A.half)sets=Math.max(1,Math.ceil(sets/2));
     if(A.sets)sets=Math.max(floor,sets+A.sets);
@@ -556,7 +560,7 @@ function repTarget(r,ph){var lo=r[0],hi=r[1];if(lo===hi)return lo;var i=ph&&ph.p
 // Reads the session note + what was actually logged, decides whether upcoming sessions change.
 // Stored as adjust/<sessionDate> {level, msg, changes:{date:{rest|half|sets|lf|region}}}.
 var REGION={bench:"shoulder",inclinebb:"shoulder",dbohp:"shoulder",arnold:"shoulder",inclinedb:"shoulder",dbfly:"shoulder",lateral:"shoulder",leanlat:"shoulder",ohp:"shoulder",arnoldThu:"shoulder",cablelat:"shoulder",cablelatY:"shoulder",facepull:"shoulder",reardelt:"shoulder",pullover:"shoulder",cablefly:"shoulder",lowfly:"shoulder",
-  incurl:"arm",spider:"arm",hammer:"arm",hammerC:"arm",altcurl:"arm",cablecurl:"arm",bayesian:"arm",ohtri:"arm",skull:"arm",kickback:"arm",pushdown:"arm",ohcable:"arm",
+  incurl:"arm",spider:"arm",hammer:"arm",hammerC:"arm",altcurl:"arm",cablecurl:"arm",bayesian:"arm",ohtri:"arm",skull:"arm",kickback:"arm",pushdown:"arm",ohcable:"arm",sapush:"arm",
   bbrow:"back",pendlay:"back",deadlift:"back",rdlbb:"back",dbrdl:"back",
   squat:"knee",frontsq:"knee",bss:"knee",goblet:"knee",legext:"knee",
   legcurl:"ham",lyingcurl:"ham",slider:"ham",hipthrust:"hip",calf:"calf",dbrow:"back",pulldown:"shoulder",sapull:"shoulder",cablerow:"back"};
@@ -633,6 +637,49 @@ function adjustCard(d){var A=S.adjust[d];if(!A)return "";
 function adjustedNotice(d){var A=adjFor(d);if(!A.why.length)return "";
   var src=Object.keys(S.adjust).filter(function(k){var x=S.adjust[k];return k<d&&x.changes&&x.changes[d];}).sort().pop();
   return '<div class="notice"><b>Adjusted after '+(src?esc(DOW[parseISO(src).getDay()]+" "+fmtShort(src)):"a recent session")+':</b> '+esc(A.why.filter(function(v,i,a){return a.indexOf(v)===i;}).join(" "))+'</div>';}
+
+/* ================= DEXA rules ================= */
+// Each saved scan is compared with the previous one; the result (scan.review) changes calories,
+// volume, arm work and cardio until the next scan. Undo restores the old targets.
+function num(v){return typeof v==="number"&&!isNaN(v);}
+function rr1(x){return Math.round(x*10)/10;}
+function macroAt(date){var wk=weekIndex(date)+1;for(var i=0;i<MACRO.length;i++)if(wk>=MACRO[i].w[0]&&wk<=MACRO[i].w[1])return MACRO[i];return wk<1?MACRO[0]:MACRO[MACRO.length-1];}
+function isCut(m){return /cut/i.test(m.n);}
+function setTargets(kc,pp){var fat=Math.round(kc*0.27/9),carb=Math.max(100,Math.round((kc-pp*4-fat*9)/4));saveCfg({kcal:kc,p:pp,f:fat,c:carb});}
+function dexaReview(prev,last){
+  var R={date:last.date,from:prev?prev.date:null,lines:[],keep:[],kcal:0,p:0,trim:false,arm:"",z2:false,prevCfg:{kcal:S.cfg.kcal,p:S.cfg.p,f:S.cfg.f,c:S.cfg.c}};
+  if(num(last.armL)&&num(last.armR)&&last.armL>0&&last.armR>0){var hi=Math.max(last.armL,last.armR),lo=Math.min(last.armL,last.armR),diff=(hi-lo)/hi*100;
+    if(diff>3){R.arm=last.armL<last.armR?"left":"right";R.lines.push("Your "+R.arm+" arm has "+rr1(diff)+"% less lean mass than the other. Arm exercises now start on the "+R.arm+" side, and that side gets 1 extra set.");}
+    else R.keep.push("Arms are balanced (within "+rr1(diff)+"%).");}
+  if(!prev){R.keep.unshift("Baseline saved. The full review runs after your next scan.");return R;}
+  var days=Math.max(30,daysBetween(prev.date,last.date)),mo=days/30.4;
+  var was=macroAt(addDays(prev.date,Math.round(days/2))),nxt=macroAt(addDays(last.date,3));
+  if(num(last.lean)&&num(prev.lean)){var dL=last.lean-prev.lean,pct=dL/prev.lean*100;
+    if(dL<=-2||pct<=-1.5){R.leanLoss=true;R.trim=true;if(isCut(nxt))R.kcal+=175;R.p=Math.max(+S.cfg.p||0,Math.round(last.lean*1.1));
+      R.lines.push("Lean mass dropped "+rr1(-dL)+" lb ("+rr1(-pct)+"%). To protect muscle: "+(isCut(nxt)?"calories up about 175, ":"")+"protein at least "+R.p+" g a day, and 1 set trimmed from non-priority exercises that have 4 or more sets, so recovery can catch up.");}
+    else if(dL<0)R.keep.push("Lean mass down "+rr1(-dL)+" lb. That's within DEXA's normal noise (water and glycogen), so nothing changes yet. Watch it next scan.");
+    else R.keep.push("Lean mass held or grew (+"+rr1(dL)+" lb).");}
+  if(num(last.bf)&&num(prev.bf)){var dB=last.bf-prev.bf,rate=-dB/mo;
+    if(isCut(was)&&rate<0.5&&!R.leanLoss){if(isCut(nxt))R.kcal-=150;R.z2=true;
+      R.lines.push("Body fat fell "+rr1(-dB)+" points over "+Math.round(mo)+" months ("+rr1(rate)+" a month; the goal is 0.5–1). "+(isCut(nxt)?"Calories down 150, plus ":"Adding ")+"one 30–40 min zone 2 session a week.");}
+    else if(isCut(was))R.keep.push("Body fat down "+rr1(-dB)+" points ("+rr1(rate)+" a month). On track.");
+    else R.keep.push("Body fat "+(dB>=0?"up ":"down ")+rr1(Math.abs(dB))+" points.");}
+  var vatUp=num(last.vat)&&num(prev.vat)&&last.vat>=prev.vat,andUp=num(last.android)&&num(prev.android)&&last.android>=prev.android;
+  if((vatUp||andUp)&&isCut(was)){R.z2=true;R.steps=true;R.lines.push((vatUp?"Visceral fat (VAT)":"Waist (android) fat")+" didn't go down. Added: one zone 2 session a week, and 10k steps a day is now the minimum.");}
+  else if(num(last.vat)&&num(prev.vat))R.keep.push("Visceral fat "+(last.vat<prev.vat?"down":"unchanged")+" ("+prev.vat+" → "+last.vat+" lb).");
+  if(R.kcal||R.p){R.newKcal=Math.round(((+S.cfg.kcal||2000)+R.kcal)/25)*25;R.newP=Math.max(+S.cfg.p||0,R.p||0);
+    R.lines.push("New daily targets: "+R.newKcal+" kcal, "+R.newP+" g protein.");}
+  if(!R.lines.length)R.keep.push("No changes needed. The plan for the next quarter stays as written.");
+  return R;}
+function activeReview(date){var best=null;Object.keys(S.scans||{}).forEach(function(k){var sc=S.scans[k];if(sc&&sc.review&&!sc.review.undone&&sc.date<=date&&(!best||sc.date>best.date))best=sc;});return best?best.review:null;}
+function reviewCard(){var keys=Object.keys(S.scans).filter(function(k){return S.scans[k].review;}).sort(function(a,b){return S.scans[a].date<S.scans[b].date?-1:1;});
+  if(!keys.length)return "";var k=keys[keys.length-1],R=S.scans[k].review;
+  var h='<section class="card adj'+(R.lines.length&&!R.undone?" on":"")+'"><span class="eyebrow">'+(R.from?"Quarter in review · "+esc(fmtShort(R.from))+" → "+esc(fmtShort(R.date)):"Baseline scan")+'</span>';
+  if(R.undone)h+='<p class="small">You undid these changes. Your previous targets are back.</p>';
+  if(R.lines.length)h+='<p class="small"><b>'+(R.undone?"Changes that were suggested":"What changes")+'</b></p><ul class="small">'+R.lines.map(function(l){return '<li>'+esc(l)+'</li>';}).join("")+'</ul>';
+  if(R.keep.length)h+='<p class="small"><b>What stays the same</b></p><ul class="small">'+R.keep.map(function(l){return '<li>'+esc(l)+'</li>';}).join("")+'</ul>';
+  if(R.lines.length&&!R.undone)h+='<button class="mini" data-undoreview="'+esc(k)+'">Undo these changes</button>';
+  return h+'</section>';}
 function setCount(it,L){var x=(L&&L.extra&&L.extra[it.ex])||0;return Math.max(1,it.s+x);}
 function exOpen(d,ex){var m=S.openEx||{},k=d+"|"+ex;return k in m?m[k]:ex===S.firstOpen;}
 function estMinutes(items){var sec=0;items.forEach(function(it){sec+=it.s*(45+(it.ss?it.rest/2:it.rest));});return Math.round(sec/60)+8;}
@@ -786,6 +833,8 @@ function vTrain(){
   else h+='<div class="muted small">'+esc(s2.def.sub)+'</div>';
   h+='</section>';
   h+=adjustedNotice(d);
+  var DRv=activeReview(d);
+  if(DRv&&(DRv.z2||DRv.steps)&&s2.key==="rest")h+='<div class="notice"><b>From your DEXA review:</b> '+(DRv.z2?'make today\'s zone 2 a full 40 minutes. ':'')+(DRv.steps?'Hit at least 10k steps.':'')+'</div>';
   if(!items.length)return h+'<section class="card"><span class="eyebrow">Active recovery</span><p class="small"><b>Zone 2 cardio, 30–40 min</b> (incline walk, bike or easy jog) at '+zone2()+'. It burns fat and builds aerobic base without eating into recovery.</p><p class="small"><b>Stomach vacuums, 3 × 20–30 s:</b> exhale fully, then pull your navel toward your spine. Trains the deep core that keeps the waist tight.</p><p class="small"><b>10 min mobility:</b> thoracic rotations, 90/90 hips, couch stretch for the hip flexors, deep squat hold.</p><p class="small"><b>Pelvic floor:</b> 2 × 10 five-second holds plus 10 quick flicks.</p><p class="small muted">Recovery is when the muscle gets built. Aim for 7–9 hours of sleep.</p></section>'+programCards();
   h+='<details class="card recipe"><summary><span class="eyebrow">About today</span><span class="small muted">tap</span></summary><div class="stack small" style="margin-top:10px"><div>'+esc(s2.def.sub)+'</div>'+(ph?'<div>'+esc(ph.ph.d)+'</div>':'')+(s2.def.focus?'<div><b>Focus:</b> '+esc(s2.def.focus)+'</div>':'')+'</div></details>';
   h+=warmupCard(items[0],d,s2.def.place);
@@ -946,7 +995,7 @@ function chart(C){
     '<div class="row small"><span style="color:var(--gold)">● Weight (lb)</span><span style="color:var(--ember)">● Waist (in)</span></div>';}
 var DEXA_F=[["weight","Total weight","lb"],["bf","Body fat","%"],["fat","Fat mass","lb"],["lean","Lean mass","lb"],["vat","Visceral fat (VAT)","lb"],["android","Android (waist) fat","%"],["armL","Left arm lean","lb"],["armR","Right arm lean","lb"],["trunkFat","Trunk fat","lb"],["rmr","Resting metabolic rate","kcal"]];
 function vDexa(){
-  var keys=Object.keys(S.scans).sort(function(a,b){return S.scans[a].date<S.scans[b].date?-1:1;}),base=keys.length?S.scans[keys[0]]:null,last=keys.length?S.scans[keys[keys.length-1]]:null,h="";
+  var keys=Object.keys(S.scans).sort(function(a,b){return S.scans[a].date<S.scans[b].date?-1:1;}),base=keys.length?S.scans[keys[0]]:null,last=keys.length?S.scans[keys[keys.length-1]]:null,h=reviewCard();
   if(!base)h+='<section class="card hero"><span class="eyebrow">Baseline scan</span><div class="h-l">'+esc(fmtD(scanDates()[0]))+'</div><p class="muted">DexaFit San Diego. Go fasted, before training, well hydrated, and at the same time of day for every rescan. Enter the numbers below from the report.</p></section>';
   else{h+='<section class="card hero"><span class="eyebrow">Latest vs baseline</span><div class="stats">'+
     statTile("Body fat",last.bf,base.bf,"%",true)+statTile("Lean",last.lean,base.lean,"lb",false)+statTile("VAT",last.vat,base.vat,"lb",true)+'</div>';
@@ -1068,6 +1117,8 @@ view.addEventListener("click",function(e){
   if(ds.go){S.tab=ds.go;S.settings=false;if(ds.date)S.trainDate=ds.date;render();window.scrollTo(0,0);return;}
   if(ds.tdate){S.trainDate=ds.tdate;render();return;}
   if(ds.meal){var t=todayISO();saveLog(t,function(L){L.meals=L.meals||{};L.meals[ds.meal]=!L.meals[ds.meal];});render();return;}
+  if(ds.undoreview){var uk=ds.undoreview,usc=clone(S.scans[uk]);if(!usc||!usc.review)return;var pc=usc.review.prevCfg||{};
+    if(usc.review.newKcal&&pc.kcal)saveCfg({kcal:pc.kcal,p:pc.p,f:pc.f,c:pc.c});usc.review.undone=true;S.scans[uk]=usc;write("scans/"+uk,function(){return S.db.doc("scans/"+uk).set(usc);});render(true);toast("DEXA changes undone");return;}
   if(ds.exo){S.openEx=S.openEx||{};var ok=S.trainDate+"|"+ds.exo;S.openEx[ok]=!exOpen(S.trainDate,ds.exo);render(true);return;}
   if(ds.addset){var q=ds.addset.split("|");saveLog(S.trainDate,function(L){L.extra=L.extra||{};var it0=itemsFor(S.trainDate).filter(function(x){return x.ex===q[0];})[0];var nx=(L.extra[q[0]]||0)+(+q[1]);if(it0&&it0.s+nx<1)nx=1-it0.s;L.extra[q[0]]=nx;});render(true);return;}
   if(ds.fillall){var fx=ds.fillall,fd=S.trainDate;saveLog(fd,function(L){var it1=itemsFor(fd).filter(function(x){return x.ex===fx;})[0];if(!it1)return;var sg1=suggest(it1,fd,sessionFor(fd).def.place);L.sets=L.sets||{};var a1=L.sets[fx]=L.sets[fx]||[];var n1=setCount(it1,L);
@@ -1106,7 +1157,10 @@ view.addEventListener("click",function(e){
     case "addscan":{var dd=document.getElementById("dxDate").value||todayISO();var sc={date:dd};var any=false;
       DEXA_F.forEach(function(f){var v=document.getElementById("dx_"+f[0]).value;if(v!==""){sc[f[0]]=+v;any=true;}});
       if(!any){toast("Enter the numbers from the report");break;}
-      var sid=dd;S.scans[sid]=sc;write("scans/"+sid,function(){return S.db.doc("scans/"+sid).set(sc);});render();toast("Scan saved");break;}
+      var prevK=Object.keys(S.scans).filter(function(k){return S.scans[k].date<dd;}).sort(function(a,b){return S.scans[a].date<S.scans[b].date?-1:1;}).pop();
+      var Rv=dexaReview(prevK?S.scans[prevK]:null,sc);sc.review=Rv;
+      if(Rv.newKcal)setTargets(Rv.newKcal,Rv.newP);
+      var sid=dd;S.scans[sid]=sc;write("scans/"+sid,function(){return S.db.doc("scans/"+sid).set(sc);});render();window.scrollTo(0,0);toast(Rv.lines.length?"Scan saved. Plan updated.":"Scan saved. No changes needed.");break;}
     case "usetargets":{var kc=+ds.k,pp=+ds.p;var fat=Math.round(kc*0.27/9),carb=Math.max(100,Math.round((kc-pp*4-fat*9)/4));saveCfg({kcal:kc,p:pp,f:fat,c:carb});render();toast("Targets updated: "+kc+" kcal, "+pp+" g protein");break;}
     case "savesettings":{var n=function(id){return +document.getElementById(id).value;};
       var st2=document.getElementById("sStart").value;if(st2&&parseISO(st2).getDay()!==1){toast("Start date must be a Monday");break;}
