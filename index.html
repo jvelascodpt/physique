@@ -268,6 +268,10 @@ body{overflow-x:clip}
 /* Eat sub-tabs */
 .eattabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:4;background:var(--bg);padding-block:6px}
 .wk-today{background:var(--surface2);margin:0 -10px;padding:6px 10px;border-left:2px solid var(--gold)}
+/* Prep schedule */
+.prepsess{border-left:2px solid var(--gold);padding-left:12px;display:flex;flex-direction:column;gap:4px}
+.prepsess ul,.prepsess ol{margin:4px 0 0;padding-left:18px}
+.pbadge{display:inline-block;border:1px solid currentColor;padding:1px 6px;margin-right:8px;font-size:10px;letter-spacing:.12em}
 /* Rep wheel */
 .set select.reps{width:100%;box-sizing:border-box;padding:8px 10px;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;background:var(--surface2);color:var(--fg);border:1px solid var(--line);font:inherit;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 .set select.reps.ghost{color:var(--muted)!important;font-weight:400}
@@ -525,7 +529,7 @@ function e1rm(w,r){w=+w;r=+r;if(!w||!r||r>12)return 0;return Math.round(w*(1+r/3
 
 /* ================= defaults ================= */
 var STORES=["Trader Joe's","Costco (same-day delivery)","Frazier Farms","99 Ranch Market","H Mart"];
-var DEF_CFG={start:"2027-01-04",cheat:"sun",kcal:2000,p:180,c:185,f:60,budget:100,weight:180,heightIn:64,age:32,
+var DEF_CFG={start:"2027-01-04",cheat:"sun",prepMode:"split",kcal:2000,p:180,c:185,f:60,budget:100,weight:180,heightIn:64,age:32,
   stores:["Trader Joe's","Costco (same-day delivery)"],whey:true,plate5:false,plate25:false,dbAdd:false,dexa0:"2027-01-02",theme:"auto",
   pantry:"olive oil, cooking spray, salt, pepper, garlic powder, onion powder, cumin, smoked paprika, chili powder, oregano, cinnamon, soy sauce, honey, rice vinegar, sriracha",
   notes:""};
@@ -708,6 +712,34 @@ function repPicker(it,e,k,v){var logged=v.r!=null&&v.r!=="",tgt=it.r[1],sec=e.un
   if(opts.indexOf(cur)<0){opts.push(cur);opts.sort(function(a,b){return a-b;});}
   return '<select class="reps'+(logged?"":" ghost")+'" aria-label="Set '+(k+1)+(sec?' seconds':' reps')+'" data-r="'+it.ex+'|'+k+'">'+
     opts.map(function(o){return '<option value="'+o+'"'+(o===cur?' selected':'')+'>'+o+(sec?' s':'')+'</option>';}).join("")+'</select>';}
+
+/* ================= prep schedule ================= */
+// Split mode: cook the A recipes Sunday (Mon-Wed, all fridge) and the B recipes Wednesday
+// evening (Thu-Sat). Nothing sits in the fridge more than 3 days and nothing needs freezing.
+function prepSessions(ws){var planned=[0,1,2,3,4,5,6].filter(function(i){return i!==cheatIdx();});
+  if((S.cfg.prepMode||"split")!=="split")return [{key:"one",date:addDays(ws,-1),covers:planned.map(function(i){return addDays(ws,i);}),recipesKey:null}];
+  return [{key:"sun",date:addDays(ws,-1),covers:planned.slice(0,3).map(function(i){return addDays(ws,i);}),recipesKey:"A"},
+          {key:"wed",date:addDays(ws,planned[2]),covers:planned.slice(3).map(function(i){return addDays(ws,i);}),recipesKey:"B"}];}
+var MEAT_RE=/chicken|turkey|beef|steak|pork|salmon|shrimp|fish|tilapia|cod|tuna steak|lamb|sausage/i;
+function sessionRecipes(W,key){return (W.recipes||[]).filter(function(r){return (r.slot==="lunch"||r.slot==="dinner")&&(!key||r.key===key);});}
+function dayList(ds){return ds.map(function(d){return DOW[parseISO(d).getDay()];}).join(", ");}
+function prepScheduleCard(ws,W){var S2=prepSessions(ws),pp=W.prepPlan||{},h='<section class="card"><span class="eyebrow">When to cook</span><div class="stack">';
+  S2.forEach(function(se,i){var rs=sessionRecipes(W,se.recipesKey),steps=pp[se.key]||[];
+    var mins=Math.round(rs.length*30+15);
+    h+='<div class="prepsess"><div class="row between"><b>'+esc(DOWL[parseISO(se.date).getDay()])+', '+esc(fmtShort(se.date))+(se.key==="wed"?' · evening':'')+'</b><span class="small muted">~'+mins+' min</span></div>'+
+      '<div class="small muted">Covers '+esc(dayList(se.covers))+' lunches and dinners. Everything goes in the fridge.</div>'+
+      '<ul class="small">'+rs.map(function(r){return '<li><b>'+esc(r.slot==="lunch"?"Lunch":"Dinner")+':</b> '+esc(r.name)+' ('+se.covers.length+' servings)</li>';}).join("")+(function(){if(steps.length)return '';var n=rs.filter(function(r){return (r.ingredients||[]).some(function(g){return /\brice\b(?! vinegar)/i.test(g.item);});}).length*se.covers.length;return n?'<li>Cook rice for '+n+' bowls (about '+(Math.round(n*0.75*10)/10)+' cups cooked, from '+(Math.round(n*0.25*4)/4)+' cups dry)</li>':'';})()+'</ul>'+
+      (steps.length?'<ol class="small">'+steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol>':'')+'</div>';});
+  if(S2.length>1){var meats=[];sessionRecipes(W,"B").forEach(function(r){(r.ingredients||[]).forEach(function(g){if(MEAT_RE.test(g.item)&&meats.indexOf(g.item)<0)meats.push(g.item);});});
+    if(meats.length)h+='<div class="notice small"><b>Shopping day:</b> freeze the raw '+esc(meats.join(" and ").toLowerCase())+' for Wednesday as soon as you get home. Move it to the fridge Tuesday night so it\'s thawed in time.</div>';}
+  h+='<div class="small muted">Breakfast and snacks are made fresh each day (5 minutes).</div></div></section>';
+  return h;}
+function prepBadge(ws,r){if(r.slot!=="lunch"&&r.slot!=="dinner")return "Fresh daily";var se=prepSessions(ws);if(se.length===1)return "Cook "+DOW[parseISO(se[0].date).getDay()];
+  return "Cook "+(r.key==="A"?DOW[parseISO(se[0].date).getDay()]:DOW[parseISO(se[1].date).getDay()]);}
+function prepReminder(t){var out=[];
+  [mondayOf(addDays(t,1)),mondayOf(t)].forEach(function(ws,i){if(i===1&&ws===mondayOf(addDays(t,1)))return;var W=S.weeks[ws];if(!W||W.status!=="ready")return;
+    prepSessions(ws).forEach(function(se){if(se.date===t)out.push('<div class="notice"><b>Prep '+(se.key==="wed"?"tonight":"today")+':</b> '+esc(sessionRecipes(W,se.recipesKey).map(function(r){return r.name;}).join(" and "))+' for '+esc(dayList(se.covers))+'. <button class="mini" data-go="eat" data-eatprep="1">See prep</button></div>');});});
+  return out.join("");}
 function setCount(it,L){var x=(L&&L.extra&&L.extra[it.ex])||0;return Math.max(1,it.s+x);}
 function exOpen(d,ex){var m=S.openEx||{},k=d+"|"+ex;return k in m?m[k]:ex===S.firstOpen;}
 function estMinutes(items){var sec=0;items.forEach(function(it){sec+=it.s*(45+(it.ss?it.rest/2:it.rest));});return Math.round(sec/60)+8;}
@@ -739,7 +771,8 @@ function mealsFor(date){
   var ws=mondayOf(date),W=S.weeks[ws];var off=daysBetween(ws,date);
   if(!W||W.status!=="ready")return {week:ws,none:true};
   if(off===cheatIdx())return {week:ws,cheat:true,W:W};
-  var planned=[0,1,2,3,4,5,6].filter(function(i){return i!==cheatIdx();});var k=planned.indexOf(off)%2===0?"A":"B";
+  var planned=[0,1,2,3,4,5,6].filter(function(i){return i!==cheatIdx();});var pi=planned.indexOf(off);
+  var k=(S.cfg.prepMode||"split")==="split"?(pi<3?"A":"B"):(pi%2===0?"A":"B");
   function find(slot,key){return (W.recipes||[]).filter(function(r){return r.slot===slot&&(!key||r.key===key);});}
   return {week:ws,W:W,breakfast:find("breakfast")[0],lunch:find("lunch",k)[0],dinner:find("dinner",k)[0],snacks:find("snack"),key:k};}
 function dayMacros(m){var t={kcal:0,p:0,c:0,f:0};[m.breakfast,m.lunch,m.dinner].concat(m.snacks||[]).forEach(function(r){if(r&&r.perServing){["kcal","p","c","f"].forEach(function(k){t[k]+=+r.perServing[k]||0;});}});return t;}
@@ -838,7 +871,8 @@ function todayMealsCard(t){
   return h+'</section>';}
 function mealRow(k,label,r,L){if(!r)return "";var on=L.meals&&L.meals[k];
   return '<div class="meal"><span class="slot">'+esc(label)+'</span><div><div>'+esc(r.name)+'</div><div class="m">'+Math.round(r.perServing.kcal)+' kcal · '+Math.round(r.perServing.p)+' g protein</div></div><button class="check" data-meal="'+esc(k)+'" aria-pressed="'+(on?"true":"false")+'" aria-label="Ate '+esc(r.name)+'">✓</button></div>';}
-function remindersCard(t){
+function remindersCard(t){var pr=prepReminder(t);if(pr)return pr+remindersCard0(t);return remindersCard0(t);}
+function remindersCard0(t){
   var d=parseISO(t),items=[];
   if(d.getDay()===1)items.push(["Weigh-in & tape","Fasted, after the bathroom. Log weight, waist at the navel, and arms.","progress"]);
   var wk=weekIndex(t);
@@ -952,13 +986,14 @@ function readyWeek(ws,W){
   h+='</section>';
   P.list=h;h="";
   // prep
-  if(W.prep&&W.prep.length)h+='<section class="card"><span class="eyebrow">Prep day plan</span><ol class="list-plain">'+W.prep.map(function(p){return '<li>'+esc(p)+'</li>';}).join("")+'</ol></section>';
+  h+=prepScheduleCard(ws,W);
+  if(W.prep&&W.prep.length&&!W.prepPlan)h+='<details class="card recipe"><summary><span class="eyebrow">Plan notes</span><span class="small muted">tap</span></summary><ol class="list-plain" style="margin-top:10px">'+W.prep.map(function(p){return '<li>'+esc(p)+'</li>';}).join("")+'</ol></details>';
   // recipes
   h+='<section class="stack"><span class="eyebrow">Recipes</span>';
   var order={breakfast:0,lunch:1,dinner:2,snack:3};
   (W.recipes||[]).slice().sort(function(a,b){return order[a.slot]-order[b.slot]||String(a.key).localeCompare(String(b.key));}).forEach(function(r,idx){
     var rate=(W.ratings||{})[r.name]||0;
-    h+='<details class="card recipe"><summary><div class="grow"><div class="small" style="color:var(--gold);font-weight:700;letter-spacing:.12em;text-transform:uppercase">'+esc(r.slot)+(r.key&&r.slot!=="breakfast"&&r.slot!=="snack"?" "+esc(r.key):"")+' · '+esc(r.cuisine||"")+'</div><div style="font-weight:700;font-size:16px">'+esc(r.name)+'</div><div class="macro"><span><b>'+Math.round(r.perServing.kcal)+'</b> kcal</span><span><b>'+Math.round(r.perServing.p)+'</b> P</span><span><b>'+Math.round(r.perServing.c)+'</b> C</span><span><b>'+Math.round(r.perServing.f)+'</b> F</span><span>× '+esc(r.servings)+' servings</span></div></div><span class="muted">▾</span></summary>'+
+    h+='<details class="card recipe"><summary><div class="grow"><div class="small" style="color:var(--gold);font-weight:700;letter-spacing:.12em;text-transform:uppercase"><span class="pbadge">'+esc(prepBadge(ws,r))+'</span>'+esc(r.slot)+(r.key&&r.slot!=="breakfast"&&r.slot!=="snack"?" "+esc(r.key):"")+' · '+esc(r.cuisine||"")+'</div><div style="font-weight:700;font-size:16px">'+esc(r.name)+'</div><div class="macro"><span><b>'+Math.round(r.perServing.kcal)+'</b> kcal</span><span><b>'+Math.round(r.perServing.p)+'</b> P</span><span><b>'+Math.round(r.perServing.c)+'</b> C</span><span><b>'+Math.round(r.perServing.f)+'</b> F</span><span>× '+esc(r.servings)+' servings</span></div></div><span class="muted">▾</span></summary>'+
       '<div class="stack"><div><b class="small">Ingredients</b><ul>'+(r.ingredients||[]).map(function(g){return '<li>'+esc(g.qty)+' '+esc(g.item)+'</li>';}).join("")+'</ul></div>'+
       '<div><b class="small">Method</b><ol>'+(r.steps||[]).map(function(s){return '<li>'+esc(s)+'</li>';}).join("")+'</ol></div>'+(r.storage?'<p class="small muted">'+esc(r.storage)+'</p>':'')+
       '<div class="row"><span class="small muted">Make it again?</span><button class="btn small '+(rate===1?"":"quiet")+'" data-rate="'+esc(r.name)+'|1">Loved it</button><button class="btn small '+(rate===-1?"danger":"quiet")+'" data-rate="'+esc(r.name)+'|-1">Skip next time</button></div></div></details>';});
@@ -1073,7 +1108,7 @@ function vSettings(){var c=S.cfg;
   return '<div><div class="eyebrow">Settings</div><div class="h-l">Targets & plan</div></div>'+
   '<section class="card"><span class="eyebrow">Daily nutrition targets</span><div class="grid2"><label class="field">Calories<input type="number" id="sKcal" value="'+c.kcal+'"></label><label class="field">Protein (g)<input type="number" id="sP" value="'+c.p+'"></label><label class="field">Carbs (g)<input type="number" id="sC" value="'+c.c+'"></label><label class="field">Fat (g)<input type="number" id="sF" value="'+c.f+'"></label></div>'+
   '<p class="small muted">Starting estimate for 5\'4", 180 lb, age 32, lifting 6 days: maintenance ≈ 2,500 kcal, so 2,000 is about a 20% cut (≈1 lb a week). Protein ≈ 1 g per lb. After the DEXA, use “Use these targets” on the DEXA screen.</p></section>'+
-  '<section class="card"><span class="eyebrow">Week</span><div class="grid2"><label class="field">Cheat meal day<select id="sCheat"><option value="sat" '+(c.cheat==="sat"?"selected":"")+'>Saturday</option><option value="sun" '+(c.cheat==="sun"?"selected":"")+'>Sunday</option></select></label><label class="field">Weekly food budget ($)<input type="number" id="sBudget" value="'+c.budget+'"></label></div>'+
+  '<section class="card"><span class="eyebrow">Week</span><div class="grid2"><label class="field">Meal prep<select id="sPrep"><option value="split" '+((c.prepMode||"split")==="split"?"selected":"")+'>Sun + Wed (freshest)</option><option value="one" '+(c.prepMode==="one"?"selected":"")+'>One big Sunday prep</option></select></label><label class="field">Cheat meal day<select id="sCheat"><option value="sat" '+(c.cheat==="sat"?"selected":"")+'>Saturday</option><option value="sun" '+(c.cheat==="sun"?"selected":"")+'>Sunday</option></select></label><label class="field">Weekly food budget ($)<input type="number" id="sBudget" value="'+c.budget+'"></label></div>'+
   '<label class="field">Program start (a Monday)<input type="date" id="sStart" value="'+esc(c.start)+'"></label>'+
   '<label class="row" style="font-size:14px;gap:8px"><input type="checkbox" id="sWhey" '+(c.whey?"checked":"")+'> I have whey protein at home</label></section>'+
   '<section class="card"><span class="eyebrow">Color theme</span><p class="small muted">Changes on the 1st of every month. Pick a month to preview it or lock it in.</p>'+
@@ -1155,7 +1190,7 @@ document.querySelector(".tabs").addEventListener("click",function(e){var b=e.tar
 document.getElementById("gear").addEventListener("click",function(){S.settings=!S.settings;render();window.scrollTo(0,0);});
 view.addEventListener("click",function(e){
   var b=e.target.closest("button,[data-go]");if(!b)return;var ds=b.dataset;
-  if(ds.go){S.tab=ds.go;S.settings=false;if(ds.date)S.trainDate=ds.date;render();window.scrollTo(0,0);return;}
+  if(ds.go){if(ds.eatprep){S.eatTab="prep";}S.tab=ds.go;S.settings=false;if(ds.date)S.trainDate=ds.date;render();window.scrollTo(0,0);return;}
   if(ds.tdate){S.trainDate=ds.tdate;render();return;}
   if(ds.meal){var t=todayISO();saveLog(t,function(L){L.meals=L.meals||{};L.meals[ds.meal]=!L.meals[ds.meal];});render();return;}
   if(ds.undoreview){var uk=ds.undoreview,usc=clone(S.scans[uk]);if(!usc||!usc.review)return;var pc=usc.review.prevCfg||{};
@@ -1206,7 +1241,7 @@ view.addEventListener("click",function(e){
     case "usetargets":{var kc=+ds.k,pp=+ds.p;var fat=Math.round(kc*0.27/9),carb=Math.max(100,Math.round((kc-pp*4-fat*9)/4));saveCfg({kcal:kc,p:pp,f:fat,c:carb});render();toast("Targets updated: "+kc+" kcal, "+pp+" g protein");break;}
     case "savesettings":{var n=function(id){return +document.getElementById(id).value;};
       var st2=document.getElementById("sStart").value;if(st2&&parseISO(st2).getDay()!==1){toast("Start date must be a Monday");break;}
-      saveCfg({kcal:n("sKcal"),p:n("sP"),c:n("sC"),f:n("sF"),cheat:document.getElementById("sCheat").value,budget:n("sBudget"),start:st2||S.cfg.start,
+      saveCfg({kcal:n("sKcal"),p:n("sP"),c:n("sC"),f:n("sF"),cheat:document.getElementById("sCheat").value,prepMode:document.getElementById("sPrep").value,budget:n("sBudget"),start:st2||S.cfg.start,
         whey:document.getElementById("sWhey").checked,plate5:document.getElementById("sP5").checked,plate25:document.getElementById("sP25").checked,dbAdd:document.getElementById("sDbAdd").checked,pantry:document.getElementById("sPantry").value,notes:document.getElementById("sNotes").value});toast("Settings saved");S.settings=false;render();window.scrollTo(0,0);break;}
   }
 });
