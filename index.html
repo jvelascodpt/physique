@@ -259,6 +259,39 @@ label.field{font-stretch:125%;font-size:9.5px;letter-spacing:.22em}
 #toast{border-radius:0;font-stretch:125%;text-transform:uppercase;font-size:11px;letter-spacing:.18em}
 details.card summary .small.muted{font-stretch:125%;text-transform:uppercase;font-size:9px;letter-spacing:.24em}
 @media (max-width:420px){.h-xl{font-size:28px}.h-xl.num{font-size:56px}.h-l{font-size:21px}}
+
+/* Condensed Train list */
+.hero.tight{padding-block:16px}
+.hero.tight .h-l{margin:2px 0 8px}
+.exlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.ex2{border-top:1px solid var(--line)}
+.ex2:first-child{border-top:0}
+.ex2.ss{box-shadow:inset 3px 0 0 var(--gold)}
+.ex2-h{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:30px 1fr auto 18px;gap:10px;align-items:center;padding:13px 14px;cursor:pointer}
+.ex2-h:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.ex2-i{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;font-size:12px;font-weight:800;color:var(--muted);font-stretch:125%}
+.ex2.done .ex2-i{background:var(--gold);border-color:var(--gold);color:var(--bg)}
+.ex2.done .ex2-n{color:var(--muted)}
+.ex2-m{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ex2-n{font-stretch:112.5%;font-weight:700;font-size:14px;letter-spacing:.04em;text-transform:uppercase;line-height:1.2}
+.ex2-s{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ex2-s b{color:var(--gold);font-weight:800}
+.ex2-s em{font-style:normal;color:var(--gold)}
+.ex2-p{font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.ex2-c{color:var(--muted);transition:transform .15s;text-align:center}
+.ex2.open .ex2-c{transform:rotate(180deg)}
+.ex2.open{background:var(--surface2)}
+.ex2-b{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+.ex2-act{display:flex;gap:6px;flex-wrap:wrap}
+.mini{border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:8px 12px;border-radius:var(--r);cursor:pointer}
+.mini.gold{border-color:var(--gold);color:var(--gold);margin-left:auto}
+.mini:disabled{opacity:.4;cursor:default}
+.ex2-info{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.mini.wk{font-size:20px;padding:4px 14px;letter-spacing:0}
+details.card.recipe{padding-block:13px}
+details.card.recipe>summary .eyebrow{margin:0}
+details.card.recipe>summary{display:flex;justify-content:space-between;align-items:center}
+.ex2-info summary{cursor:pointer;color:var(--gold);font-weight:700;margin-top:4px}
 </style>
 <style>.auth{max-width:380px;margin:40px auto;display:flex;flex-direction:column;gap:14px}.auth input{width:100%;box-sizing:border-box}.auth .err{color:var(--ember);font-size:14px;min-height:1em}body.signedout .tabs,body.signedout #gear{visibility:hidden}</style>
 </head><body>
@@ -501,6 +534,8 @@ function itemsFor(date){
     var sets=it.s;if(ph.phIdx===2&&it.pri)sets+=1;if(ph.phIdx===3)sets=Math.max(1,Math.ceil(it.s/2));
     var tech="";if(ph.phIdx===2&&it.pri&&!COMPOUND[exId])tech=EX[exId].eq==="cable"?"Last set: drop set. Drop the stack about 30% and go again to 1 rep shy of failure.":"Last set: myo-reps. Rest 5 deep breaths, do 3–5 more reps, and repeat 3 times.";
     return {ex:exId,s:sets,r:it.r,rest:it.rest,ss:it.ss,pri:it.pri,tp:it.tp,tech:tech};});}
+function setCount(it,L){var x=(L&&L.extra&&L.extra[it.ex])||0;return Math.max(1,it.s+x);}
+function exOpen(d,ex){var m=S.openEx||{},k=d+"|"+ex;return k in m?m[k]:ex===S.firstOpen;}
 function estMinutes(items){var sec=0;items.forEach(function(it){sec+=it.s*(45+(it.ss?it.rest/2:it.rest));});return Math.round(sec/60)+8;}
 function lastPerf(exId,before){
   var dates=Object.keys(S.logs).filter(function(d){return d<before;}).sort().reverse();
@@ -637,36 +672,54 @@ function remindersCard(t){
 function vTrain(){
   if(!S.trainDate)S.trainDate=phaseOf(todayISO())?todayISO():S.cfg.start;
   var d=S.trainDate,ws=mondayOf(d),ph=phaseOf(d),h="";
-  h+='<div class="row between"><button class="btn quiet small" data-act="wkprev" aria-label="Previous week">‹ Prev</button><div style="text-align:center"><div class="eyebrow">'+(ph?'Week '+ph.week+' · '+esc(ph.ph.n):'Before week 1')+'</div><div class="small muted">'+esc(fmtShort(ws))+' – '+esc(fmtShort(addDays(ws,6)))+'</div></div><button class="btn quiet small" data-act="wknext" aria-label="Next week">Next ›</button></div>';
+  h+='<div class="row between"><button class="mini wk" data-act="wkprev" aria-label="Previous week">‹</button><div style="text-align:center"><div class="eyebrow">'+(ph?'Week '+ph.week+' · '+esc(ph.ph.n):'Before week 1')+'</div><div class="small muted">'+esc(fmtShort(ws))+' – '+esc(fmtShort(addDays(ws,6)))+'</div></div><button class="mini wk" data-act="wknext" aria-label="Next week">›</button></div>';
   h+='<div class="strip">';for(var i=0;i<7;i++){var x=addDays(ws,i),s=sessionFor(x),L=S.logs[x];
     h+='<button data-tdate="'+x+'" aria-current="'+(x===d?"true":"false")+'" class="'+(L&&L.done?"done ":"")+(x===todayISO()?"today":"")+'"><span class="d">'+DOW[parseISO(x).getDay()]+'</span><span class="n">'+parseISO(x).getDate()+'</span><span class="k">'+esc(s.def.k||s.def.t.split(" ")[0])+'</span></button>';}
   h+='</div>';
   var s2=sessionFor(d),items=itemsFor(d),L2=S.logs[d]||{sets:{}};
-  h+='<section class="card hero"><div class="lux" style="font-size:20px;color:var(--muted)">'+esc(fmtD(d))+'</div><div class="h-l">'+esc(s2.def.t)+'</div><div class="muted">'+esc(s2.def.sub)+'</div>';
-  if(ph)h+='<p class="small">'+esc(ph.ph.d)+'</p>';
-  if(items.length)h+='<div class="row"><span class="chip">'+esc(s2.def.place)+'</span><span class="chip">~'+estMinutes(items)+' min</span>'+(ph&&ph.variant?'<span class="chip gold">Variation B</span>':'')+'</div>';
+  h+='<section class="card hero tight"><span class="eyebrow">'+esc(fmtD(d))+'</span><div class="h-l">'+esc(s2.def.t)+'</div>';
+  if(items.length)h+='<div class="row"><span class="chip">'+esc(s2.def.place)+'</span><span class="chip">~'+estMinutes(items)+' min</span><span class="chip">'+items.length+' exercises</span>'+(ph&&ph.variant?'<span class="chip gold">Variation B</span>':'')+'</div>';
+  else h+='<div class="muted small">'+esc(s2.def.sub)+'</div>';
   h+='</section>';
   if(!items.length)return h+'<section class="card"><span class="eyebrow">Active recovery</span><p class="small"><b>Zone 2 cardio, 30–40 min</b> (incline walk, bike or easy jog) at '+zone2()+'. It burns fat and builds aerobic base without eating into recovery.</p><p class="small"><b>Stomach vacuums, 3 × 20–30 s:</b> exhale fully, then pull your navel toward your spine. Trains the deep core that keeps the waist tight.</p><p class="small"><b>10 min mobility:</b> thoracic rotations, 90/90 hips, couch stretch for the hip flexors, deep squat hold.</p><p class="small"><b>Pelvic floor:</b> 2 × 10 five-second holds plus 10 quick flicks.</p><p class="small muted">Recovery is when the muscle gets built. Aim for 7–9 hours of sleep.</p></section>'+programCards();
-  if(s2.def.focus)h+='<p class="small" style="margin-top:-4px"><span class="lux" style="color:var(--gold);font-size:16px">Focus · </span>'+esc(s2.def.focus)+'</p>';
+  h+='<details class="card recipe"><summary><span class="eyebrow">About today</span><span class="small muted">tap</span></summary><div class="stack small" style="margin-top:10px"><div>'+esc(s2.def.sub)+'</div>'+(ph?'<div>'+esc(ph.ph.d)+'</div>':'')+(s2.def.focus?'<div><b>Focus:</b> '+esc(s2.def.focus)+'</div>':'')+'</div></details>';
   h+=warmupCard(items[0],d,s2.def.place);
-  var lastSS=null;
+  var first=null,lastSS=null;
+  items.forEach(function(it){var lg=(L2.sets&&L2.sets[it.ex])||[],n=setCount(it,L2),dn=0;for(var k=0;k<n;k++)if(lg[k]&&lg[k].ok)dn++;if(first===null&&dn<n)first=it.ex;});
+  S.firstOpen=first;
+  h+='<div class="exlist">';
   items.forEach(function(it,idx){var e=EX[it.ex],sg=suggest(it,d,s2.def.place),logged=(L2.sets&&L2.sets[it.ex])||[];
-    var ssTag=it.ss?('<span class="chip gold">Superset '+it.ss+(lastSS===it.ss?' · 2nd':' · 1st')+'</span>'):"";lastSS=it.ss||null;
-    var unit=e.unit==="s"?" s":"";
-    h+='<article class="ex'+(it.ss?" ss":"")+'"><div class="ex-h"><div class="grow"><div class="ex-name">'+esc(e.n)+'</div>'+(ssTag?'<div style="margin-top:4px">'+ssTag+'</div>':'')+'</div><div class="ex-rx">'+it.s+' × '+(it.r[0]===it.r[1]?it.r[0]:it.r[0]+'–'+it.r[1])+unit+'</div></div>';
-    h+='<p class="ex-cue">'+esc(e.cue)+' Rest '+it.rest+' s'+(it.ss?' after the pair':'')+'.</p>';
-    if(e.unit!=="s")h+='<div class="row small" style="gap:6px"><span class="chip">Tempo '+esc(tempoOf(it))+'</span>'+(COMPOUND[it.ex]?'<span class="chip">Compound</span>':'')+'</div>';
-    if(it.tech)h+='<p class="small" style="color:var(--ember)">'+esc(it.tech)+'</p>';
-    if(sg.w)h+='<p class="sugg">Suggested: <b>'+esc(loadText(e.eq,sg.w))+'</b> <span class="muted">· '+esc(sg.why)+'</span></p>';
-    if(sg.last){var best=0;sg.last.sets.forEach(function(x){best=Math.max(best,e1rm(x.w,x.r));});
-      h+='<p class="small muted">Last time: '+sg.last.sets.filter(function(x){return +x.r>0;}).map(function(x){return (+x.w?x.w+"×":"")+x.r;}).join(", ")+(COMPOUND[it.ex]&&best?' · est. 1RM '+best+' lb':'')+'</p>';}
-    h+='<div class="sets">';
-    for(var k=0;k<it.s;k++){var v=logged[k]||{};
-      h+='<div class="set"><span class="i">'+(k+1)+'</span>'+
-        (e.eq==="bw"?'<span class="small muted" style="text-align:center">'+(e.unit==="s"?"seconds":"body weight")+'</span>':'<input type="number" inputmode="decimal" aria-label="Set '+(k+1)+' weight" placeholder="'+(sg.w||"lb")+'" data-w="'+it.ex+'|'+k+'" value="'+(v.w!=null&&v.w!==""?esc(v.w):"")+'">')+
-        '<input type="number" inputmode="numeric" aria-label="Set '+(k+1)+' reps" placeholder="'+(e.unit==="s"?"sec":"reps")+'" data-r="'+it.ex+'|'+k+'" value="'+(v.r!=null&&v.r!==""?esc(v.r):"")+'">'+
-        '<button class="tick" data-tick="'+it.ex+'|'+k+'" aria-pressed="'+(v.ok?"true":"false")+'" aria-label="Set '+(k+1)+' done">✓</button></div>';}
-    h+='</div></article>';});
+    var n=setCount(it,L2),dn=0;for(var k0=0;k0<n;k0++)if(logged[k0]&&logged[k0].ok)dn++;
+    var isDone=dn>=n,open=exOpen(d,it.ex);
+    var ssTxt=it.ss?(lastSS===it.ss?'Superset · 2nd':'Superset · 1st'):"";lastSS=it.ss||null;
+    var unit=e.unit==="s"?" s":"",reps=it.r[0]===it.r[1]?it.r[0]:it.r[0]+'–'+it.r[1];
+    var load=sg.w&&e.eq!=="bw"?loadText(e.eq,sg.w):(e.eq==="bw"?(e.unit==="s"?"hold":"body weight"):"");
+    h+='<article class="ex2'+(open?" open":"")+(isDone?" done":"")+(it.ss?" ss":"")+'">'+
+      '<button class="ex2-h" data-exo="'+it.ex+'" aria-expanded="'+open+'">'+
+      '<span class="ex2-i">'+(isDone?"✓":(idx+1))+'</span>'+
+      '<span class="ex2-m"><span class="ex2-n">'+esc(e.n)+'</span><span class="ex2-s"><b>'+n+' × '+reps+unit+'</b>'+(load?' · '+esc(load):'')+(ssTxt?' · <em>'+ssTxt+'</em>':'')+'</span></span>'+
+      '<span class="ex2-p">'+dn+'/'+n+'</span><span class="ex2-c" aria-hidden="true">▾</span></button>';
+    if(open){
+      h+='<div class="ex2-b"><div class="sets">';
+      for(var k=0;k<n;k++){var v=logged[k]||{};
+        h+='<div class="set"><span class="i">'+(k+1)+'</span>'+
+          (e.eq==="bw"?'<span class="small muted" style="text-align:center">'+(e.unit==="s"?"seconds":"body weight")+'</span>':'<input type="number" inputmode="decimal" aria-label="Set '+(k+1)+' weight" placeholder="'+(sg.w||"lb")+'" data-w="'+it.ex+'|'+k+'" value="'+(v.w!=null&&v.w!==""?esc(v.w):"")+'">')+
+          '<input type="number" inputmode="numeric" aria-label="Set '+(k+1)+' reps" placeholder="'+(e.unit==="s"?"sec":it.r[1])+'" data-r="'+it.ex+'|'+k+'" value="'+(v.r!=null&&v.r!==""?esc(v.r):"")+'">'+
+          '<button class="tick" data-tick="'+it.ex+'|'+k+'" aria-pressed="'+(v.ok?"true":"false")+'" aria-label="Set '+(k+1)+' done">✓</button></div>';}
+      h+='</div><div class="ex2-act">'+
+        '<button class="mini" data-addset="'+it.ex+'|-1"'+(n<=1?' disabled':'')+' aria-label="Remove a set">− Set</button>'+
+        '<button class="mini" data-addset="'+it.ex+'|1" aria-label="Add a set">+ Set</button>'+
+        (e.eq!=="bw"&&sg.w?'<button class="mini gold" data-fillall="'+it.ex+'">Fill all '+esc(String(sg.w))+' × '+it.r[1]+'</button>':'')+'</div>';
+      var bits=[];
+      if(sg.w)bits.push(esc(sg.why));
+      if(sg.last){var best=0;sg.last.sets.forEach(function(x){best=Math.max(best,e1rm(x.w,x.r));});
+        bits.push('Last: '+sg.last.sets.filter(function(x){return +x.r>0;}).map(function(x){return (+x.w?x.w+"×":"")+x.r;}).join(", ")+(COMPOUND[it.ex]&&best?' (est. 1RM '+best+')':''));}
+      bits.push('Rest '+it.rest+' s'+(it.ss?' after the pair':'')+(e.unit!=="s"?' · Tempo '+esc(tempoOf(it)):''));
+      h+='<div class="ex2-info">'+bits.map(function(b){return '<div>'+b+'</div>';}).join("")+
+        (it.tech?'<div style="color:var(--ember)">'+esc(it.tech)+'</div>':'')+
+        '<details><summary>Form cue</summary><div>'+esc(e.cue)+'</div></details></div></div>';}
+    h+='</article>';});
+  h+='</div>';
   if(s2.def.cardio)h+='<section class="card"><span class="eyebrow">Conditioning</span><p class="small">'+esc(s2.def.cardio)+'</p><p class="small muted">Zone 2 for you is '+zone2()+': you can talk in full sentences but would rather not. Daily goal: 8–10k steps.</p></section>';
   h+='<section class="card"><label class="field">Session notes<textarea id="sessNote" placeholder="Energy, finger pain, anything to change">'+esc(L2.note||"")+'</textarea></label>'+
      '<button class="btn block" data-act="finish">'+(L2.done?"Marked done ✓ · tap to undo":"Finish workout")+'</button></section>';
@@ -910,6 +963,10 @@ view.addEventListener("click",function(e){
   if(ds.go){S.tab=ds.go;S.settings=false;if(ds.date)S.trainDate=ds.date;render();window.scrollTo(0,0);return;}
   if(ds.tdate){S.trainDate=ds.tdate;render();return;}
   if(ds.meal){var t=todayISO();saveLog(t,function(L){L.meals=L.meals||{};L.meals[ds.meal]=!L.meals[ds.meal];});render();return;}
+  if(ds.exo){S.openEx=S.openEx||{};var ok=S.trainDate+"|"+ds.exo;S.openEx[ok]=!exOpen(S.trainDate,ds.exo);render(true);return;}
+  if(ds.addset){var q=ds.addset.split("|");saveLog(S.trainDate,function(L){L.extra=L.extra||{};var it0=itemsFor(S.trainDate).filter(function(x){return x.ex===q[0];})[0];var nx=(L.extra[q[0]]||0)+(+q[1]);if(it0&&it0.s+nx<1)nx=1-it0.s;L.extra[q[0]]=nx;});render(true);return;}
+  if(ds.fillall){var fx=ds.fillall,fd=S.trainDate;saveLog(fd,function(L){var it1=itemsFor(fd).filter(function(x){return x.ex===fx;})[0];if(!it1)return;var sg1=suggest(it1,fd,sessionFor(fd).def.place);L.sets=L.sets||{};var a1=L.sets[fx]=L.sets[fx]||[];var n1=setCount(it1,L);
+      for(var j1=0;j1<n1;j1++){a1[j1]=a1[j1]||{};if((a1[j1].w==null||a1[j1].w==="")&&sg1.w)a1[j1].w=sg1.w;if(a1[j1].r==null||a1[j1].r==="")a1[j1].r=it1.r[1];}});render(true);toast("Filled. Change any set, then tick it.");return;}
   if(ds.tick){var p=ds.tick.split("|"),d=S.trainDate;saveLog(d,function(L){L.sets=L.sets||{};var a=L.sets[p[0]]=L.sets[p[0]]||[];var i=+p[1];a[i]=a[i]||{};
       var it=itemsFor(d).filter(function(x){return x.ex===p[0];})[0];var sg=it?suggest(it,d,sessionFor(d).def.place):{w:0};
       if(!a[i].ok){if((a[i].w==null||a[i].w==="")&&sg.w)a[i].w=sg.w;if((a[i].r==null||a[i].r==="")&&it)a[i].r=it.r[1];}
