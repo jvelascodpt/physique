@@ -672,6 +672,10 @@ function dexaReview(prev,last){
   if(!R.lines.length)R.keep.push("No changes needed. The plan for the next quarter stays as written.");
   return R;}
 function activeReview(date){var best=null;Object.keys(S.scans||{}).forEach(function(k){var sc=S.scans[k];if(sc&&sc.review&&!sc.review.undone&&sc.date<=date&&(!best||sc.date>best.date))best=sc;});return best?best.review:null;}
+function todayReview(){var keys=Object.keys(S.scans).filter(function(k){return S.scans[k].review;}).sort(function(a,b){return S.scans[a].date<S.scans[b].date?-1:1;});
+  if(!keys.length)return "";var sc=S.scans[keys[keys.length-1]],age=daysBetween(sc.date,todayISO());
+  if(age<=14)return reviewCard();
+  var R=sc.review;return '<details class="card recipe"><summary><span class="eyebrow">'+(R.from?"Quarter in review":"Baseline scan")+' · '+esc(fmtShort(sc.date))+'</span><span class="small muted">tap</span></summary>'+reviewCard().replace(/^<section class="card adj( on)?">/,'<div style="margin-top:10px">').replace(/<\/section>$/,'</div>')+'</details>';}
 function reviewCard(){var keys=Object.keys(S.scans).filter(function(k){return S.scans[k].review;}).sort(function(a,b){return S.scans[a].date<S.scans[b].date?-1:1;});
   if(!keys.length)return "";var k=keys[keys.length-1],R=S.scans[k].review;
   var h='<section class="card adj'+(R.lines.length&&!R.undone?" on":"")+'"><span class="eyebrow">'+(R.from?"Quarter in review · "+esc(fmtShort(R.from))+" → "+esc(fmtShort(R.date)):"Baseline scan")+'</span>';
@@ -751,6 +755,7 @@ function vToday(){
        '<div class="row" style="align-items:baseline;gap:12px"><span class="h-xl num">'+n+'</span><span class="lux" style="font-size:24px">days to go</span></div>'+
        '<p class="muted">DEXA baseline at DexaFit San Diego on '+esc(fmtD(scanDates()[0]))+', fasted, first thing in the morning. Shop Jan 2–3 and prep on Sunday so week 1 is ready in the fridge.</p>'+
        '<div class="row"><button class="btn" data-go="eat">See week 1 groceries</button><button class="btn ghost" data-go="train">Preview the program</button></div></section>';
+    h+=todayReview();
     h+=previewCard();
     return h;}
   var s=sessionFor(t),items=itemsFor(t),L=S.logs[t]||{};
@@ -760,6 +765,7 @@ function vToday(){
   if(items.length)h+='<div class="row small muted"><span class="chip">'+esc(s.def.place)+'</span><span class="chip">~'+estMinutes(items)+' min</span><span class="chip">'+items.length+' exercises</span>'+(L.done?'<span class="chip good">Done</span>':'')+'</div><button class="btn block" data-go="train" data-date="'+t+'">'+(L.done?"Review workout":"Start workout")+'</button>';
   else h+='<p class="muted">Active recovery: 30–40 min zone 2 ('+zone2()+'), stomach vacuums 3 × 20–30 s, 8–10k steps.</p><button class="btn ghost block" data-go="train" data-date="'+t+'">See today\'s plan</button>';
   h+='</section>';
+  h+=todayReview();
   h+=todayMealsCard(t);
   h+=remindersCard(t);
   return h;}
