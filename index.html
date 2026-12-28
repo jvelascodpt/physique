@@ -947,7 +947,7 @@ function chart(C){
 var DEXA_F=[["weight","Total weight","lb"],["bf","Body fat","%"],["fat","Fat mass","lb"],["lean","Lean mass","lb"],["vat","Visceral fat (VAT)","lb"],["android","Android (waist) fat","%"],["armL","Left arm lean","lb"],["armR","Right arm lean","lb"],["trunkFat","Trunk fat","lb"],["rmr","Resting metabolic rate","kcal"]];
 function vDexa(){
   var keys=Object.keys(S.scans).sort(function(a,b){return S.scans[a].date<S.scans[b].date?-1:1;}),base=keys.length?S.scans[keys[0]]:null,last=keys.length?S.scans[keys[keys.length-1]]:null,h="";
-  if(!base)h+='<section class="card hero"><span class="eyebrow">Baseline scan</span><div class="h-l">'+esc(fmtD(S.cfg.start))+'</div><p class="muted">DexaFit San Diego. Go fasted, before training, well hydrated, and at the same time of day for every rescan. Enter the numbers below from the report.</p></section>';
+  if(!base)h+='<section class="card hero"><span class="eyebrow">Baseline scan</span><div class="h-l">'+esc(fmtD(scanDates()[0]))+'</div><p class="muted">DexaFit San Diego. Go fasted, before training, well hydrated, and at the same time of day for every rescan. Enter the numbers below from the report.</p></section>';
   else{h+='<section class="card hero"><span class="eyebrow">Latest vs baseline</span><div class="stats">'+
     statTile("Body fat",last.bf,base.bf,"%",true)+statTile("Lean",last.lean,base.lean,"lb",false)+statTile("VAT",last.vat,base.vat,"lb",true)+'</div>';
     var arms=(+last.armL||0)+(+last.armR||0),arms0=(+base.armL||0)+(+base.armR||0);
@@ -956,7 +956,7 @@ function vDexa(){
     if(last.lean){var lbmKg=last.lean/2.2046,bmr=Math.round(370+21.6*lbmKg),tdee=Math.round(bmr*1.55);var tgt=Math.round(tdee*0.8/50)*50;
       h+='<div class="sub small">From your lean mass: BMR ≈ <b>'+bmr+'</b> kcal, maintenance ≈ <b>'+tdee+'</b>. A 20% cut is about <b>'+tgt+' kcal</b> with <b>'+Math.round(last.lean*1.0)+' g</b> protein (1 g per lb of lean mass).<br><button class="btn small" style="margin-top:8px" data-act="usetargets" data-k="'+tgt+'" data-p="'+Math.round(last.lean)+'">Use these targets</button></div>';}
     h+='</section>';}
-  h+='<section class="card"><span class="eyebrow">Add a scan</span><label class="field">Scan date<input type="date" id="dxDate" value="'+(base?todayISO():S.cfg.start)+'"></label><div class="grid2">'+DEXA_F.map(function(f){return '<label class="field">'+f[1]+' ('+f[2]+')<input type="number" inputmode="decimal" id="dx_'+f[0]+'"></label>';}).join("")+'</div><button class="btn" data-act="addscan">Save scan</button></section>';
+  h+='<section class="card"><span class="eyebrow">Add a scan</span><label class="field">Scan date<input type="date" id="dxDate" value="'+(base?todayISO():scanDates()[0])+'"></label><div class="grid2">'+DEXA_F.map(function(f){return '<label class="field">'+f[1]+' ('+f[2]+')<input type="number" inputmode="decimal" id="dx_'+f[0]+'"></label>';}).join("")+'</div><button class="btn" data-act="addscan">Save scan</button></section>';
   if(keys.length){h+='<section class="card"><span class="eyebrow">All scans</span>';keys.slice().reverse().forEach(function(k){var s=S.scans[k];
     h+='<div class="row between small"><span><b>'+esc(fmtD(s.date))+'</b></span><span class="muted">'+(s.bf?s.bf+'% fat':'')+(s.lean?' · '+s.lean+' lb lean':'')+(s.vat?' · VAT '+s.vat:'')+'</span><button class="btn small '+(S.confirmDel==="scan"+k?"danger":"quiet")+'" data-delscan="'+esc(k)+'">'+(S.confirmDel==="scan"+k?"Confirm":"Delete")+'</button></div>';});h+='</section>';}
   return h;}
