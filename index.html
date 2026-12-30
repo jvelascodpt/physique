@@ -418,7 +418,7 @@ function loadText(eq,w){
 
 /* ================= exercise library ================= */
 var EX={
- bench:{n:"Barbell bench press",eq:"bb",start:135,cue:"Shoulder blades pinned, bar to lower chest, feet driving the floor.",alt:"inclinebb"},
+ bench:{n:"Barbell bench press",eq:"bb",start:135,cue:"Competition style: shoulder blades pinned, feet planted, bar to the lower chest, pause 1 s until it is motionless, then press. The pause builds strength off the chest and keeps every rep honest.",alt:"inclinebb"},
  inclinebb:{n:"Incline barbell press",eq:"bb",start:115,cue:"Bench at about 30°. Touch high on the chest; elbows ~45°."},
  dbohp:{n:"Seated DB shoulder press",eq:"db",start:40,cue:"Bench upright, elbows slightly forward. Stop just short of lockout.",alt:"arnold"},
  arnold:{n:"Arnold press",eq:"db",start:30,cue:"Start palms in, rotate out as you press. Slow on the way down."},
@@ -438,7 +438,7 @@ var EX={
  hammer:{n:"Hammer curl",eq:"db",start:30,cue:"Neutral grip, elbows pinned to your sides."},
  altcurl:{n:"Alternating DB curl",eq:"db",start:30,cue:"Turn the pinky up at the top. Lower for 2 seconds."},
  kickback:{n:"DB triceps kickback",eq:"db",start:15,cue:"Upper arm parallel to the floor; lock out and hold 1 second."},
- squat:{n:"Back squat",eq:"bb",start:185,cue:"Brace, sit between the hips, hit depth, drive up.",alt:"frontsq"},
+ squat:{n:"Back squat",eq:"bb",start:185,cue:"Competition depth: hip crease below the top of the knee. Big breath into the belly, brace, sit between the hips, drive up and back into the bar.",alt:"frontsq"},
  frontsq:{n:"Front squat",eq:"bb",start:135,cue:"Elbows high, upright torso. Cross-arm grip is fine for the finger."},
  dbrdl:{n:"DB Romanian deadlift",eq:"db",start:50,cue:"Soft knees, hips back until the hamstrings stretch."},
  bss:{n:"Bulgarian split squat",eq:"db",start:30,cue:"Rear foot on the bench, slight forward lean. Reps per leg."},
@@ -477,25 +477,25 @@ var EX={
 // multi-joint lifts: NSCA order (first in the session), e1RM tracking and ramp-up warm-up sets
 var COMPOUND={bench:1,inclinebb:1,dbohp:1,arnold:1,inclinedb:1,bbrow:1,pendlay:1,dbrow:1,squat:1,frontsq:1,dbrdl:1,bss:1,ohp:1,arnoldThu:1,deadlift:1,rdlbb:1,goblet:1,hipthrust:1,pulldown:1,sapull:1,cablerow:1};
 /* Upper/lower split, every muscle hit 2–3x a week (daily undulating periodization):
-   Mon/Tue = strength zone (NSCA: 4–7 reps, 2–3 min rest), Thu/Fri = hypertrophy (8–12, 60–90 s),
+   Mon/Tue/Fri open with a powerlift (3–5 reps, 3 min rest), Thu/Fri = hypertrophy (8–12, 60–90 s),
    weekend clinic = aesthetic specialization (12–20, 30–60 s): V-taper (lats, side delts, upper chest) and arms. */
 var SESS={
- upperS:{k:"Up 1",t:"Upper · Strength",sub:"Chest · Back · Shoulders",focus:"Strength zone: heavy compounds, long rests. Strength built here lets the volume days use heavier weights.",place:"Garage",
+ upperS:{k:"Up 1",t:"Upper · Strength",sub:"Chest · Back · Shoulders",focus:"Powerlifting day for the bench: heavy paused sets that get heavier each week. Strength built here lets the volume days use heavier weights, and heavy work is the strongest signal to keep muscle during a cut.",place:"Garage",
   cardio:"Optional: 15–20 min zone 2 walk or bike after the session.",items:[
-  {ex:"bench",s:4,r:[5,7],rest:150,tp:"2-1-X"},{ex:"bbrow",s:4,r:[6,8],rest:120,tp:"2-0-X"},{ex:"dbohp",s:3,r:[8,10],rest:90},
+  {ex:"bench",s:4,r:[3,5],rest:180,tp:"2-1-X",pl:1},{ex:"bbrow",s:4,r:[6,8],rest:120,tp:"2-0-X"},{ex:"dbohp",s:3,r:[8,10],rest:90},
   {ex:"lateral",s:4,r:[12,20],rest:45,ss:"A",pri:1},{ex:"ohtri",s:3,r:[10,15],rest:45,ss:"A",pri:1}]},
- lowerS:{k:"Lo 1",t:"Lower · Strength",sub:"Quads · Glutes · Abs",focus:"Squat-pattern strength day. Heavy legs drive a large hormonal and calorie-burn response that helps the cut.",place:"Garage",
+ lowerS:{k:"Lo 1",t:"Lower · Strength",sub:"Quads · Glutes · Abs",focus:"Powerlifting day for the squat: heavy sets to competition depth that get heavier each week. Heavy legs also burn a lot of calories, which helps the cut.",place:"Garage",
   cardio:"10 min easy walk to cool down.",items:[
-  {ex:"squat",s:4,r:[5,7],rest:180,tp:"2-1-X"},{ex:"dbrdl",s:3,r:[8,10],rest:120},{ex:"bss",s:3,r:[8,12],rest:90},
+  {ex:"squat",s:4,r:[3,5],rest:180,tp:"2-1-X",pl:1},{ex:"dbrdl",s:3,r:[8,10],rest:120},{ex:"bss",s:3,r:[8,12],rest:90},
   {ex:"calf",s:4,r:[10,15],rest:30,ss:"A",tp:"2-2-1"},{ex:"revcrunch",s:3,r:[12,15],rest:30,ss:"A"},{ex:"hollow",s:3,r:[20,40],rest:30},{ex:"pelvic",s:2,r:[10,10],rest:30}]},
  upperH:{k:"Up 2",t:"Upper · Hypertrophy",sub:"Upper chest · Lats · Delts · Arms",focus:"Volume day: moderate weights, slow lowering, full stretch. Upper chest, lats and side delts build the V-taper.",place:"Garage",
   cardio:"Optional: 15–20 min zone 2.",items:[
   {ex:"inclinedb",s:4,r:[8,12],rest:90},{ex:"dbrow",s:4,r:[10,12],rest:75},{ex:"pullover",s:3,r:[12,15],rest:60},
   {ex:"leanlat",s:4,r:[12,20],rest:30,ss:"A",pri:1},{ex:"reardelt",s:3,r:[15,20],rest:30,ss:"A",pri:1},
   {ex:"incurl",s:3,r:[10,12],rest:45,ss:"B",pri:1},{ex:"skull",s:3,r:[10,12],rest:45,ss:"B",pri:1}]},
- lowerH:{k:"Lo 2",t:"Lower · Hinge",sub:"Hamstrings · Glutes · Core",focus:"Posterior-chain day. Hamstrings and glutes complete the leg sweep from the side. Abs here are for definition, not width.",place:"Garage",
+ lowerH:{k:"Lo 2",t:"Lower · Hinge",sub:"Hamstrings · Glutes · Core",focus:"Powerlifting day for the deadlift, then the posterior chain. Hamstrings and glutes complete the leg sweep from the side. Abs here are for definition, not width.",place:"Garage",
   cardio:"10 min easy walk to cool down.",items:[
-  {ex:"deadlift",s:3,r:[4,6],rest:180,tp:"1-0-X"},{ex:"hipthrust",s:3,r:[8,12],rest:90,tp:"1-2-1"},{ex:"goblet",s:3,r:[12,15],rest:75},
+  {ex:"deadlift",s:3,r:[3,5],rest:180,tp:"1-0-X",pl:1},{ex:"hipthrust",s:3,r:[8,12],rest:90,tp:"1-2-1"},{ex:"goblet",s:3,r:[12,15],rest:75},
   {ex:"slider",s:3,r:[8,12],rest:30,ss:"A"},{ex:"dbcrunch",s:3,r:[12,15],rest:30,ss:"A"},{ex:"sideplank",s:2,r:[30,45],rest:30},{ex:"pelvic",s:2,r:[10,10],rest:30}]},
  vtaper:{t:"V-Taper",sub:"Lats · Side delts · Upper chest · Abs",focus:"Aesthetic specialization: wide lats and capped side delts make the waist look smaller. Chase the pump and the mind-muscle connection, not heavy weight.",place:"Clinic",
   cardio:"HIIT finisher: bike or rower, 8 rounds of 20 s hard / 100 s easy (~16 min).",items:[
@@ -513,7 +513,7 @@ var SESS={
 var DAYKEY=["arms","upperS","lowerS","rest","upperH","lowerH","vtaper"];// by getDay()
 // 3:1 loading (NSCA): 3 weeks of rising effort, 1 deload; exercises rotate every 4-week block
 var PHASES=[{n:"Accumulate",rir:3,d:"3 reps in reserve. Groove technique, hold the tempo, find your working weights. Rep targets start at the low end."},
-            {n:"Build",rir:2,d:"2 reps in reserve. Same weights as last week, about 2 more reps per set."},
+            {n:"Build",rir:2,d:"2 reps in reserve. Same weights as last week, about 2 more reps per set. Squat, bench and deadlift work the other way: heavier, with fewer reps."},
             {n:"Overreach",rir:1,d:"0–1 reps in reserve. Top rep targets with the same weights. One extra set on priority muscles, plus an intensity technique on the last isolation set."},
             {n:"Deload",rir:4,d:"Half the sets at 90% of the weight. Fatigue drops and the muscle from the last 3 weeks shows up."}];
 // 12-week mesocycles, each ending at a DEXA scan
@@ -550,17 +550,28 @@ function itemsFor(date){
   var s=sessionFor(date),ph=phaseOf(date)||{phIdx:0,variant:0},A=adjFor(date);
   if(A.rest)return [];
   return s.def.items.map(function(it){
-    var exId=(ph.variant===1&&EX[it.ex].alt)?EX[it.ex].alt:it.ex;
+    var exId=(ph.variant===1&&EX[it.ex].alt&&!it.pl)?EX[it.ex].alt:it.ex,test=it.pl&&isTestWeek(date);
     var sets=it.s;if(ph.phIdx===2&&it.pri)sets+=1;if(ph.phIdx===3)sets=Math.max(1,Math.ceil(it.s/2));
     var tech="";if(ph.phIdx===2&&it.pri&&!COMPOUND[exId])tech=EX[exId].eq==="cable"?"Last set: drop set. Drop the stack about 30% and go again to 1 rep shy of failure.":"Last set: myo-reps. Rest 5 deep breaths, do 3–5 more reps, and repeat 3 times.";
     var DR=activeReview(date);
     if(DR&&DR.trim&&!it.pri&&sets>=4&&ph.phIdx!==3)sets-=1;
     if(DR&&DR.arm&&REGION[exId]==="arm")tech=(tech?tech+" ":"")+"Weaker "+DR.arm+" arm: start each set on the "+DR.arm+" side, and do 1 extra set for that arm.";
-    var t=repTarget(it.r,ph),lf=A.lf,floor=Math.min(2,sets),rg=REGION[exId];
+    if(test){sets=1;tech="Test day: work up to one heavy single at RPE 8–9 (it moves, with 1–2 reps left). Warm up: empty bar × 5, 50% × 5, 70% × 3, 80% × 1, 90% × 1, then the single. If it flies up, add 5–10 lb for one more single. No grinding and no misses during a cut.";}
+    else if(it.pl&&ph.phIdx!==3)tech=(tech?tech+" ":"")+["Powerlifting wave week 1: 5s at about 80% of your max.","Wave week 2: heavier, 4s at about 84%.","Wave week 3: heaviest, triples at about 88%. Stop a set if the bar slows a lot."][ph.phIdx];
+    var t=it.pl?(test?1:PL_REPS[ph.phIdx]):repTarget(it.r,ph),lf=A.lf,floor=Math.min(2,sets),rg=REGION[exId];
     if(A.half)sets=Math.max(1,Math.ceil(sets/2));
     if(A.sets)sets=Math.max(floor,sets+A.sets);
     if(rg&&A.reg[rg]){lf=Math.min(lf,A.reg[rg]);sets=Math.max(floor,sets-1);}
-    return {ex:exId,s:sets,lf:lf<1?lf:0,r:[t,t],rr:it.r,rest:it.rest,ss:it.ss,pri:it.pri,tp:it.tp,tech:tech};});}
+    return {ex:exId,s:sets,lf:lf<1?lf:0,r:[t,t],rr:it.r,rest:it.rest,ss:it.ss,pri:it.pri,tp:it.tp,tech:tech,pl:it.pl,test:test};});}
+/* Powerlifting layer (powerbuilding): squat, bench and deadlift stay the same all year and run a
+   weekly load wave from your best estimated max: 5s at 80%, 4s at 84%, 3s at 88%, deload 5s at 70%.
+   The last week of each quarter (wk 13, 26, 39, 52, right before the DEXA) is a test: one heavy single
+   at RPE 8-9, never a true max, so it stays safe in a calorie deficit. */
+var PL_LIFTS=["squat","bench","deadlift"],PL_REPS=[5,4,3,5],PL_PCT=[0.80,0.84,0.88,0.70];
+function isTestWeek(date){var p=phaseOf(date);return !!p&&p.week%13===0;}
+function bestE1(ex,before,days){var lo=days?addDays(before,-days):"",best=0,on="";
+  Object.keys(S.logs).forEach(function(d){if(d>=before||d<lo)return;var L=S.logs[d],ss=L&&L.sets&&L.sets[ex];if(!ss)return;
+    ss.forEach(function(x){var v=e1rm(x.w,x.r);if(v>best){best=v;on=d;}});});return {v:best,date:on};}
 // Exact rep target per week of the 4-week block: low third, middle, top, then deload at the bottom.
 // Weights hold through weeks 1-3 (reps climb); the next block starts heavier.
 function repTarget(r,ph){var lo=r[0],hi=r[1];if(lo===hi)return lo;var i=ph&&ph.phIdx!=null?ph.phIdx:0;
@@ -761,7 +772,10 @@ function suggest(it,date,place){
     if(hitAll&&tgt>prevT){w=top;why="Same weight as "+fmtShort(lp.date)+". Target goes up from "+prevT+" to "+tgt+" reps.";}
     else if(hitAll){w=nextLoad(e.eq,top,place);why="You hit "+prevT+" reps on every set "+fmtShort(lp.date)+". Move up.";}
     else{w=top;why="Same weight as "+fmtShort(lp.date)+". Get "+tgt+" reps on every set.";}}
-  if(ph.phIdx===3&&w){w=roundLoad(e.eq,w*0.9,place);why="Deload: lighter and fewer sets.";}
+  if(it.pl&&lp){var B=bestE1(it.ex,date,42);if(!B.v)B=bestE1(it.ex,date,0);
+    if(B.v){var pc=it.test?0.92:PL_PCT[ph.phIdx];w=roundLoad(e.eq,B.v*pc,place);
+      why=it.test?"Your best estimated max is "+B.v+" lb. A single around "+w+" should feel like RPE 8–9.":(ph.phIdx===3?"Deload: ":"")+Math.round(pc*100)+"% of your best estimated max ("+B.v+" lb, from "+fmtShort(B.date)+") for "+it.r[1]+" reps.";}}
+  else if(ph.phIdx===3&&w){w=roundLoad(e.eq,w*0.9,place);why="Deload: lighter and fewer sets.";}
   if(it.lf&&w){w=roundLoad(e.eq,w*it.lf,place);why="Adjusted from your notes: "+Math.round((1-it.lf)*100)+"% lighter today.";}
   return {w:w,why:why,last:lp};}
 
@@ -852,6 +866,7 @@ function programCards(){
   h+='<details class="card recipe"><summary><span class="eyebrow">How this program works</span><span class="small muted">tap</span></summary><div class="stack small" style="margin-top:10px">'+
     '<div><b>Frequency & volume.</b> Each muscle gets 2–3 sessions and about 10–20 hard sets a week, the range where muscle growth is strongest. Priority muscles (side delts, lats, arms, upper chest) are at the top of that range.</div>'+
     '<div><b>Undulating periodization (NSCA).</b> Mon/Tue: strength zone, 4–7 reps, 2–3 min rest. Thu/Fri: hypertrophy, 8–12 reps, 60–90 s. Weekends: 12–20-rep pump work, 30–60 s rest. Different rep ranges each day keep progress moving.</div>'+
+    '<div><b>Powerbuilding.</b> Squat (Tue), bench (Mon) and deadlift (Fri) are your powerlifts. They stay the same all year and get heavier each week: 5s at 80% of your estimated max, then 4s at 84%, then 3s at 88%, then a 70% deload. The last week of each quarter is a test day: one heavy single at RPE 8–9, never an all-out max during a cut. Everything else is bodybuilding volume for the look. Track your total in Progress → Lifts.</div>'+
     '<div><b>Exercise order.</b> Big multi-joint lifts first while you\'re fresh, single-joint isolation after. Supersets pair muscles that don\'t compete, which saves time.</div>'+
     '<div><b>Effort (RIR).</b> Reps in reserve rise in difficulty week by week: 3 → 2 → 0–1, then a deload. The deload clears fatigue so the next block starts stronger.</div>'+
     '<div><b>Progression.</b> Double progression: stay at a weight until every set hits the top of the rep range, then go up. The app does this for you. Estimated 1RM (Epley) is tracked on compound lifts.</div>'+
@@ -1036,8 +1051,25 @@ function busyBlock(){var P=S.plan;if(P.busy)return '<div class="thinking"><span 
 
 /* ---------- Progress ---------- */
 function vProgress(){
-  var h='<div class="seg" role="group" aria-label="Progress view">'+[["body","Body"],["dexa","DEXA"],["photos","Photos"]].map(function(x){return '<button data-pv="'+x[0]+'" aria-pressed="'+(S.progressView===x[0])+'">'+x[1]+'</button>';}).join("")+'</div>';
-  if(S.progressView==="body")h+=vBody();else if(S.progressView==="dexa")h+=vDexa();else h+=vPhotos();
+  var h='<div class="seg" role="group" aria-label="Progress view">'+[["body","Body"],["lifts","Lifts"],["dexa","DEXA"],["photos","Photos"]].map(function(x){return '<button data-pv="'+x[0]+'" aria-pressed="'+(S.progressView===x[0])+'">'+x[1]+'</button>';}).join("")+'</div>';
+  if(S.progressView==="body")h+=vBody();else if(S.progressView==="lifts")h+=vLifts();else if(S.progressView==="dexa")h+=vDexa();else h+=vPhotos();
+  return h;}
+function vLifts(){
+  var t="9999-12-31",C=sortedCheckins(),bw=+((C.length&&C[C.length-1].weight)||S.cfg.weight||180),names={squat:"Squat",bench:"Bench",deadlift:"Deadlift"};
+  var STD={squat:[1.25,1.75,2.25],bench:[1,1.25,1.5],deadlift:[1.5,2,2.5]},LV=["Novice","Intermediate","Advanced"];
+  var tot=0,h='<section class="card hero"><span class="eyebrow">Powerlifting total · estimated</span><div class="stats">';
+  PL_LIFTS.forEach(function(x){var b=bestE1(x,t,0).v;tot+=b;h+='<div class="stat"><span class="l">'+names[x]+'</span><span class="num">'+(b||"–")+'<span class="small muted"> lb</span></span><span class="small muted">'+(b?rr1(b/bw)+'× body weight':'&nbsp;')+'</span></div>';});
+  h+='</div><div class="row between"><span class="h-m">Total</span><span class="num" style="font-size:26px">'+(tot||"–")+'<span class="small muted"> lb · '+(tot?rr1(tot/bw)+'× BW':'')+'</span></span></div>'+
+    '<p class="small muted">Estimated 1-rep maxes from your best logged set (Epley formula), at '+Math.round(bw)+' lb body weight. Getting stronger while the scale drops is the clearest sign you are keeping muscle.</p></section>';
+  h+='<section class="card"><span class="eyebrow">Next strength goal</span><div class="stack">';
+  PL_LIFTS.forEach(function(x){var b=bestE1(x,t,0).v,r=b/bw,s=STD[x],i=0;while(i<3&&r>=s[i])i++;
+    var goal=i<3?Math.round(s[i]*bw/5)*5:0,pct=goal?Math.min(100,b/goal*100):100;
+    h+='<div><div class="row between small"><b>'+names[x]+'</b><span class="muted">'+(goal?LV[i]+': '+goal+' lb ('+s[i]+'× BW)':'Advanced reached')+'</span></div><div class="bar"><i style="width:'+pct+'%"></i></div></div>';});
+  h+='</div><p class="small muted">Body-weight standards: novice → intermediate → advanced. Goals drop as you get leaner, so a cut makes them easier to reach.</p></section>';
+  var tests=[];Object.keys(S.logs).sort().forEach(function(d){if(!isTestWeek(d))return;PL_LIFTS.forEach(function(x){var ss=(S.logs[d].sets||{})[x];if(ss)ss.forEach(function(s){if(+s.w&&+s.r)tests.push({d:d,x:x,w:+s.w,r:+s.r});});});});
+  h+='<section class="card"><span class="eyebrow">Test days</span>'+(tests.length?tests.map(function(z){return '<div class="row between small"><span>'+esc(fmtD(z.d))+' · '+names[z.x]+'</span><span class="num">'+z.w+' × '+z.r+'</span></div>';}).join(""):'<p class="small muted">The last week of each quarter (weeks 13, 26, 39 and 52, right before each DEXA) you work up to one heavy single on each lift. First test: week of '+esc(fmtShort(addDays(S.cfg.start,84)))+'.</p>')+'</section>';
+  var wk=[];for(var i=0;i<12;i++){var ws=addDays(mondayOf(todayISO()),-7*(11-i)),we=addDays(ws,7),row={ws:ws};PL_LIFTS.forEach(function(x){var v=0;Object.keys(S.logs).forEach(function(d){if(d>=ws&&d<we){((S.logs[d].sets||{})[x]||[]).forEach(function(s){v=Math.max(v,e1rm(s.w,s.r));});}});row[x]=v;});if(row.squat||row.bench||row.deadlift)wk.push(row);}
+  if(wk.length)h+='<section class="card"><span class="eyebrow">Weekly best (est. max)</span>'+wk.slice().reverse().map(function(r){return '<div class="row between small"><span>'+esc(fmtShort(r.ws))+'</span><span class="num muted">S '+(r.squat||"–")+' · B '+(r.bench||"–")+' · D '+(r.deadlift||"–")+'</span></div>';}).join("")+'</section>';
   return h;}
 function sortedCheckins(){return Object.keys(S.checkins).sort().map(function(k){return S.checkins[k];});}
 function vBody(){
