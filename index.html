@@ -1332,7 +1332,7 @@ var db={
     onSnapshot:function(fn,err){listeners.push({type:"doc",key:path,fn:fn,err:err});fn(snapDoc(path));}};},
   collection:function(name){return {onSnapshot:function(fn,err){listeners.push({type:"coll",key:name,fn:fn,err:err});fn(snapColl(name));}};}
 };
-function fetchAll(){var rows=[];function page(from){return sb.from("docs").select("path,data").order("path").range(from,from+999).then(function(r){chk(r);rows=rows.concat(r.data);return r.data.length===1000?page(from+1000):rows;});}return page(0);}
+function fetchAll(){var rows=[];function page(from){return sb.from("docs").select("path,data").not("path","like","luna/%").order("path").range(from,from+999).then(function(r){chk(r);rows=rows.concat(r.data);return r.data.length===1000?page(from+1000):rows;});}return page(0);}
 var refreshing=null;
 function refresh(){
   if(refreshing)return refreshing;
