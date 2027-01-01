@@ -827,6 +827,7 @@ function vToday(){
        '<p class="muted">DEXA baseline at DexaFit San Diego on '+esc(fmtD(scanDates()[0]))+', fasted, first thing in the morning. Shop Jan 2–3 and prep on Sunday so week 1 is ready in the fridge.</p>'+
        '<div class="row"><button class="btn" data-go="eat">See week 1 groceries</button><button class="btn ghost" data-go="train">Preview the program</button></div></section>';
     h+=todayReview();
+    h+=waterCard(t);
     h+=previewCard();
     return h;}
   var s=sessionFor(t),items=itemsFor(t),L=S.logs[t]||{};
@@ -838,6 +839,7 @@ function vToday(){
   h+='</section>';
   h+=todayReview();
   h+=todayMealsCard(t);
+  h+=waterCard(t);
   h+=remindersCard(t);
   return h;}
 function previewCard(){
@@ -876,6 +878,12 @@ function programCards(){
     '<div><b>Conditioning.</b> Daily steps plus 2–3 zone 2 sessions and 1 short HIIT a week. That burns fat with minimal interference with lifting. HIIT goes after the upper-body day, away from heavy leg days.</div>'+
     '</div></details>';
   return h;}
+function waterGoal(t){var d=sessionFor(t).def;var train=!!(d&&d.items&&d.items.length)&&!(S.cfg.start&&t<S.cfg.start);return {oz:(+S.cfg.water||110)+(train?24:0),train:train};}
+function waterCard(t){var L=S.logs[t]||{},oz=+L.water||0,G=waterGoal(t),pct=Math.min(100,oz/G.oz*100),done=oz>=G.oz;
+  return '<section class="card"><div class="row between"><span class="eyebrow">Water</span><span class="num" style="font-size:22px">'+oz+' <span class="muted small">/ '+G.oz+' oz</span></span></div>'+
+  '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
+  '<p class="small muted" style="margin:6px 0 10px">'+(done?'Goal reached. Nice.':(G.train?'Training day: '+(+S.cfg.water||110)+' oz + 24 for the session.':'Rest day goal.')+' Pale yellow urine = on track.')+'</p>'+
+  '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small" data-water="8">+8 oz glass</button><button class="btn small" data-water="16">+16 oz bottle</button><button class="btn small" data-water="24">+24 oz</button>'+(oz?'<button class="btn small ghost" data-water="-8" aria-label="Remove 8 ounces">−8</button>':'')+'</div></section>';}
 function todayMealsCard(t){
   var m=mealsFor(t),L=S.logs[t]||{},h='<section class="card"><div class="row between"><span class="eyebrow">Today\'s food</span><span class="small muted">'+S.cfg.kcal+' kcal · '+S.cfg.p+' g protein</span></div>';
   if(m.none)return h+'<p class="muted">No meal plan for this week yet. Plan it on the Eat tab.</p><button class="btn ghost" data-go="eat">Open Eat</button></section>';
@@ -968,6 +976,7 @@ function vEat(){
   var ws=eatWeekStart(),W=S.weeks[ws],h="";
   h+='<div class="seg" role="group" aria-label="Week"><button data-eat="this" aria-pressed="'+(S.eatWeek==="this")+'">'+(daysBetween(todayISO(),S.cfg.start)>0?"Week 1":"This week")+'</button><button data-eat="next" aria-pressed="'+(S.eatWeek==="next")+'">'+(daysBetween(todayISO(),S.cfg.start)>0?"Week 2":"Next week")+'</button></div>';
   h+='<div><div class="eyebrow">Week of '+esc(fmtShort(ws))+'</div><div class="h-l">'+(W&&W.status==="ready"?'Menu & groceries':'Plan the menu')+'</div></div>';
+  if(S.eatWeek==="this")h+=waterCard(todayISO());
   if(W&&W.status==="ready")h+=readyWeek(ws,W);
   else h+=planner(ws,W);
   return h;}
@@ -1224,6 +1233,7 @@ view.addEventListener("click",function(e){
   var b=e.target.closest("button,[data-go]");if(!b)return;var ds=b.dataset;
   if(ds.go){if(ds.eatprep){S.eatTab="prep";}S.tab=ds.go;S.settings=false;if(ds.date)S.trainDate=ds.date;render();window.scrollTo(0,0);return;}
   if(ds.tdate){S.trainDate=ds.tdate;render();return;}
+  if(ds.water){var tw=todayISO(),dv=+ds.water;saveLog(tw,function(L){L.water=Math.max(0,(+L.water||0)+dv);});render();return;}
   if(ds.meal){var t=todayISO();saveLog(t,function(L){L.meals=L.meals||{};L.meals[ds.meal]=!L.meals[ds.meal];});render();return;}
   if(ds.undoreview){var uk=ds.undoreview,usc=clone(S.scans[uk]);if(!usc||!usc.review)return;var pc=usc.review.prevCfg||{};
     if(usc.review.newKcal&&pc.kcal)saveCfg({kcal:pc.kcal,p:pc.p,f:pc.f,c:pc.c});usc.review.undone=true;S.scans[uk]=usc;write("scans/"+uk,function(){return S.db.doc("scans/"+uk).set(usc);});render(true);toast("DEXA changes undone");return;}
